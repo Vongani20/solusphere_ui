@@ -42,7 +42,7 @@ async function setupNativeApp() {
     await StatusBar.setOverlaysWebView({ overlay: false });
     await StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light });
     if (Capacitor.getPlatform() === "android") {
-      await StatusBar.setBackgroundColor({ color: dark ? "#0f151b" : "#fafbfc" });
+      await StatusBar.setBackgroundColor({ color: dark ? "#182029" : "#eef3f7" });
     }
   };
 

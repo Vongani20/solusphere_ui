@@ -156,7 +156,7 @@ export default function Innovation() {
             <img src="/SoluSphereLogoLandscapeWhite.png" alt="SoluGrowth" className="h-12 w-auto object-contain sm:h-14" />
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#9fd0c7]">SoluGility</p>
-              <h1 className="mt-2 text-2xl font-bold sm:text-3xl">Share your innovation idea</h1>
+              <h1 className="mt-2 text-2xl font-bold !text-white sm:text-3xl">Share your innovation idea</h1>
               <p className="mt-2 text-sm text-white/80">Every approved idea receives recognition and a reward from SoluGrowth executives.</p>
             </div>
           </div>

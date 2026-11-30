@@ -28,6 +28,8 @@ import DimensionalIcon from "./DimensionalIcon";
 import ThemeSwitcher from "./ThemeSwitcher";
 import UserAvatar from "./UserAvatar";
 import TechBackground from "./TechBackground";
+import MobileTabBar from "./MobileTabBar";
+import { useSoftUi } from "../utils/softUi";
 import { LeafIcon } from "./BirthdayBoard";
 
 const navigation = [
@@ -51,6 +53,7 @@ export default function DashboardLayout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [user, setUser] = useState(() => getStoredUser());
   const { callPhase, callSession } = useCall();
+  const soft = useSoftUi();
   const inbox = useChatInbox(30000);
   const inboxCount = inbox.unread_messages + inbox.missed_calls;
   const [taskSummary, setTaskSummary] = useState({ open: 0, overdue: 0 });
@@ -214,8 +217,11 @@ export default function DashboardLayout({ children }) {
       </aside>
 
       <div className={`relative lg:pl-72 ${showCallBanner ? "pt-14" : ""}`}>
-        <TechBackground variant="subtle" className="fixed inset-0 lg:left-72" />
-        {/* No top bar: on phones and tablets a floating button opens the menu. */}
+        {soft ? null : <TechBackground variant="subtle" className="fixed inset-0 lg:left-72" />}
+        {/* Phones and the app use the bottom tab bar; tablets get a floating menu button. */}
+        {soft ? (
+          <MobileTabBar chatCount={inboxCount} taskCount={taskSummary.open} onMenu={() => setSidebarOpen(true)} />
+        ) : (
         <button
           type="button"
           onClick={() => setSidebarOpen(true)}
@@ -230,6 +236,7 @@ export default function DashboardLayout({ children }) {
             </span>
           ) : null}
         </button>
+        )}
 
         <main className="app-stage p-4 pt-16 sm:p-5 sm:pt-16 lg:pt-5">{children}</main>
       </div>

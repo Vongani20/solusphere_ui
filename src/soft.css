@@ -1,0 +1,273 @@
+/*
+ * Soft mobile design (phones and the installed app): one matte surface, lit from the
+ * top left. Raised things cast a light edge and a dark edge; fields are pressed in.
+ * Active while <html> has `soft-ui` (utils/softUi.js).
+ */
+html.soft-ui {
+  --soft-bg: #eef3f7;
+  --soft-light: #ffffff;
+  --soft-dark: #c9d3dc;
+  --soft-text: #27343f;
+  --soft-muted: #566472;
+  --soft-accent: #02708a;
+  --soft-up: 6px 6px 14px var(--soft-dark), -6px -6px 14px var(--soft-light);
+  --soft-up-sm: 3px 3px 8px var(--soft-dark), -3px -3px 8px var(--soft-light);
+  --soft-in: inset 4px 4px 9px var(--soft-dark), inset -4px -4px 9px var(--soft-light);
+  --ss-surface: var(--soft-bg);
+  --ss-sidebar: var(--soft-bg);
+  --ss-label: var(--soft-muted);
+  --ss-muted: #5d6b78;
+}
+html.soft-ui.dark {
+  --soft-bg: #182029;
+  --soft-light: #222d38;
+  --soft-dark: #0d1218;
+  --soft-text: #e6edf3;
+  --soft-muted: #a3b0bc;
+  --soft-accent: #4cc6de;
+  --ss-muted: #94a2af;
+}
+html.soft-ui,
+html.soft-ui body,
+html.soft-ui .bg-surface,
+html.soft-ui .bg-sidebar {
+  background-color: var(--soft-bg);
+}
+
+/* Tailwind's fixed greys are too pale on the soft surface. */
+html.soft-ui .text-label,
+html.soft-ui .text-muted,
+html.soft-ui .text-slate-400,
+html.soft-ui .text-slate-500,
+html.soft-ui .text-\[\#7b858d\],
+html.soft-ui .text-\[\#9aa3ab\] {
+  color: var(--soft-muted);
+}
+
+html.soft-ui .text-primary {
+  color: var(--soft-accent);
+}
+
+/* ---------- sign-in pages ---------- */
+.soft-auth {
+  display: flex;
+  min-height: 100vh;
+  min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: var(--soft-bg);
+  color: var(--soft-text);
+}
+.soft-auth-panel {
+  width: 100%;
+  max-width: 26rem;
+  border-radius: 2.25rem;
+  padding: 2rem 1.5rem;
+  background: var(--soft-bg);
+  box-shadow: 10px 10px 24px var(--soft-dark), -10px -10px 24px var(--soft-light);
+}
+.soft-auth-logo {
+  display: inline-flex;
+  height: 4.5rem;
+  width: 4.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1.5rem;
+  box-shadow: var(--soft-up);
+}
+.soft-auth .btn,
+.soft-auth .auth-outline-btn {
+  min-height: 3.25rem;
+  font-size: 15px;
+}
+.soft-auth .input {
+  min-height: 3.25rem;
+  padding-inline: 1.25rem;
+}
+.soft-auth .field-label {
+  padding-inline: 0.75rem;
+  font-size: 11px;
+}
+/* On the sign-in form the placeholders name the fields; labels stay for screen readers. */
+.soft-login .field-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.soft-or {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--soft-muted);
+}
+.soft-or::before,
+.soft-or::after {
+  content: "";
+  height: 2px;
+  flex: 1;
+  background: var(--soft-dark);
+}
+.soft-link {
+  font-weight: 700;
+  color: var(--soft-text);
+}
+
+/* ---------- controls ---------- */
+html.soft-ui .input {
+  border-color: transparent;
+  border-radius: 1.5rem;
+  background: var(--soft-bg);
+  box-shadow: var(--soft-in);
+  font-size: 16px; /* below 16px, phones zoom in when a field is tapped */
+  color: var(--soft-text);
+}
+html.soft-ui .input::placeholder {
+  color: var(--soft-muted);
+  opacity: 1;
+}
+html.soft-ui .input:focus {
+  border-color: var(--soft-accent);
+  background: var(--soft-bg);
+  box-shadow: var(--soft-in);
+}
+html.soft-ui .btn,
+html.soft-ui .auth-outline-btn {
+  border: 0;
+  border-radius: 9999px;
+  box-shadow: var(--soft-up-sm);
+}
+html.soft-ui .btn-secondary,
+html.soft-ui .auth-outline-btn {
+  background: var(--soft-bg);
+  color: var(--soft-text);
+}
+html.soft-ui .soft-auth .btn-primary {
+  background: var(--soft-bg);
+  color: var(--soft-accent);
+  box-shadow: var(--soft-up);
+}
+html.soft-ui .btn:active:not(:disabled),
+html.soft-ui .auth-outline-btn:active {
+  transform: none;
+  box-shadow: var(--soft-in);
+}
+html.soft-ui .btn:focus-visible,
+html.soft-ui .auth-outline-btn:focus-visible,
+.soft-tab:focus-visible {
+  outline: 2px solid var(--soft-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- app pages ---------- */
+html.soft-ui .card,
+html.soft-ui .dash-card {
+  border-color: transparent;
+  border-radius: 1.5rem;
+  background: var(--soft-bg);
+  box-shadow: var(--soft-up);
+}
+html.soft-ui .dash-shell {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+html.soft-ui .well-3d {
+  border-color: transparent;
+  border-radius: 1.5rem;
+  background: var(--soft-bg);
+  box-shadow: var(--soft-in);
+}
+html.soft-ui .lift-3d {
+  border-radius: 1.25rem;
+  box-shadow: var(--soft-up-sm);
+}
+html.soft-ui .sidebar-link {
+  min-height: 2.75rem;
+  font-size: 14px;
+}
+html.soft-ui .sidebar-link.active {
+  background: var(--soft-bg);
+  box-shadow: var(--soft-in);
+}
+html.soft-ui .app-stage {
+  padding-top: 1rem;
+  padding-bottom: 7rem;
+}
+html.soft-ui .chat-panel {
+  height: calc(100dvh - 8.25rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height: 18rem;
+}
+/* Chat composer stays on one line on narrow screens. */
+html.soft-ui .chat-panel form .flex {
+  flex-wrap: nowrap !important; /* theme.css wraps form rows by default */
+  align-items: stretch;
+}
+html.soft-ui .chat-panel form .flex > input.input {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  padding-inline: 0.9rem;
+}
+html.soft-ui .chat-panel form .btn {
+  padding-inline: 0.6rem;
+}
+
+/* ---------- bottom tab bar ---------- */
+.soft-tabbar {
+  position: fixed;
+  z-index: 35;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  max-width: 32rem;
+  margin-inline: auto;
+  padding: 0.4rem;
+  border-radius: 1.75rem;
+  background: var(--soft-bg);
+  box-shadow: var(--soft-up);
+}
+.soft-tab {
+  display: flex;
+  min-height: 3.5rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  border-radius: 1.4rem;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--soft-muted);
+}
+.soft-tab.active {
+  color: var(--soft-accent);
+  box-shadow: var(--soft-in);
+}
+.soft-tab-icon {
+  position: relative;
+}
+.soft-tab-badge {
+  position: absolute;
+  left: 0.8rem;
+  top: -0.4rem;
+  min-width: 1.1rem;
+  border-radius: 9999px;
+  background: #c62f2f;
+  padding: 0 0.25rem;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.1rem;
+  color: #fff;
+}
+/* Give the space back while typing, so the keyboard does not push the bar over the field. */
+html.soft-ui:has(.app-stage input:focus, .app-stage textarea:focus) .soft-tabbar {
+  visibility: hidden;
+}

@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import Sphere3D from "./Sphere3D";
 import TechBackground from "./TechBackground";
+import { useSoftUi } from "../utils/softUi";
 
 export function AuthField({
   label,
@@ -57,6 +58,32 @@ export default function AuthLayout({
   backLink,
   footer,
 }) {
+  const soft = useSoftUi();
+
+  if (soft) {
+    return (
+      <div className="soft-auth">
+        <div className="soft-auth-panel">
+          {backLink && (
+            <Link to={backLink.to} className="soft-link mb-4 inline-flex min-h-11 items-center text-sm">
+              {backLink.label}
+            </Link>
+          )}
+          <div className="mb-7 flex flex-col items-center text-center">
+            <span className="soft-auth-logo">
+              <img src="/icon.png" alt="" className="h-10 w-10 object-contain" />
+            </span>
+            <p className="mt-4 text-2xl font-extrabold tracking-tight">{heroTitle}</p>
+            <p className="mt-1 text-xs font-medium text-label">{heroSubtitle}</p>
+          </div>
+          {title && <h1 className="sr-only">{title}</h1>}
+          {children}
+          {footer}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="tech-surface relative min-h-screen overflow-hidden">
       <TechBackground variant="hero" className="fixed inset-0" />

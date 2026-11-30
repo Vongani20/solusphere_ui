@@ -5,6 +5,7 @@ import Microsoft365Button from "../components/Microsoft365Button";
 import AuthLayout, { AuthAlert, AuthField } from "../components/AuthLayout";
 import { LOGOUT_REASON_KEY } from "../hooks/useIdleLogout";
 import api, { getApiError, saveSession } from "../services/api";
+import { useSoftUi } from "../utils/softUi";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -13,6 +14,7 @@ export default function Login() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const navigate = useNavigate();
+  const soft = useSoftUi();
 
   useEffect(() => {
     if (sessionStorage.getItem(LOGOUT_REASON_KEY) !== "inactive") return;
@@ -41,13 +43,13 @@ export default function Login() {
       {notice && <AuthAlert tone="info">{notice}</AuthAlert>}
       {error && <AuthAlert tone="error">{error}</AuthAlert>}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className={soft ? "soft-login space-y-5" : "space-y-4"}>
         <AuthField
           label="Email Address"
           type="email"
           value={email}
           onChange={setEmail}
-          placeholder="you@example.com"
+          placeholder={soft ? "Email address" : "you@example.com"}
         />
 
         <AuthField
@@ -55,11 +57,13 @@ export default function Login() {
           type="password"
           value={password}
           onChange={setPassword}
-          placeholder="********"
+          placeholder={soft ? "Password" : "********"}
           action={
-            <Link to="/forgot-password" className="normal-case text-primary hover:underline">
-              Forgot?
-            </Link>
+            soft ? null : (
+              <Link to="/forgot-password" className="normal-case text-primary hover:underline">
+                Forgot?
+              </Link>
+            )
           }
         />
 
@@ -72,20 +76,32 @@ export default function Login() {
         </button>
       </form>
 
-      <div className="my-4 h-px bg-border-ui" />
+      {soft ? (
+        <>
+          <p className="mt-5 text-center text-sm text-label">
+            Forgotten your password?{" "}
+            <Link to="/forgot-password" className="soft-link">
+              Reset it
+            </Link>
+          </p>
+          <div className="soft-or">or</div>
+        </>
+      ) : (
+        <div className="my-4 h-px bg-border-ui" />
+      )}
 
-      <button type="button" onClick={() => navigate("/face-login")} className="auth-outline-btn mb-2.5">
+      <button type="button" onClick={() => navigate("/face-login")} className={`auth-outline-btn ${soft ? "mb-4" : "mb-2.5"}`}>
         <FaceSmileIcon className="h-4 w-4" />
         Face Login
       </button>
 
-      <Microsoft365Button className="mb-3.5" onClick={() => navigate("/register")}>
+      <Microsoft365Button className={soft ? "mb-6" : "mb-3.5"} onClick={() => navigate("/register")}>
         Create Outlook 365 Account
       </Microsoft365Button>
 
-      <p className="text-center text-[10px] font-medium text-muted">
+      <p className={`text-center font-medium ${soft ? "text-sm text-label" : "text-[10px] text-muted"}`}>
         Need an account?{" "}
-        <Link to="/register" className="font-bold text-primary hover:underline">
+        <Link to="/register" className={soft ? "soft-link" : "font-bold text-primary hover:underline"}>
           Register
         </Link>
       </p>

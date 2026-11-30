@@ -18,12 +18,12 @@
     "SplashScreen": {
       "launchAutoHide": true,
       "launchShowDuration": 1200,
-      "backgroundColor": "#fafbfc",
+      "backgroundColor": "#eef3f7",
       "showSpinner": false
     },
     "StatusBar": {
       "style": "LIGHT",
-      "backgroundColor": "#fafbfc",
+      "backgroundColor": "#eef3f7",
       "overlaysWebView": false
     }
   }

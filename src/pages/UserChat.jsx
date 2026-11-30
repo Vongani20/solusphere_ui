@@ -788,7 +788,7 @@ export default function UserChat() {
         </section>
 
         <section
-          className={`card min-w-0 flex-col overflow-hidden !p-3 sm:!p-5 h-[calc(100dvh-6rem)] min-h-[26rem] sm:h-[calc(100dvh-7rem)] ${
+          className={`chat-panel card min-w-0 flex-col overflow-hidden !p-3 sm:!p-5 h-[calc(100dvh-6rem)] min-h-[26rem] sm:h-[calc(100dvh-7rem)] ${
             activeUser ? "flex" : "hidden lg:flex"
           }`}
         >
