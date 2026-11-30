@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 
 // The soft mobile design is used on phone-width screens and always inside the installed app.
-const PHONE_QUERY = "(max-width: 767px)";
+// The second part is a phone held sideways, which is wider than 767px.
+const PHONE_QUERY = "(max-width: 767px), (max-height: 500px) and (pointer: coarse)";
 
 function isSoftUi() {
   return Capacitor.isNativePlatform() || window.matchMedia(PHONE_QUERY).matches;

@@ -52,7 +52,7 @@ html.soft-ui .text-primary {
 .soft-auth {
   display: flex;
   min-height: 100vh;
-  min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height: calc(100dvh - var(--safe-t) - var(--safe-b));
   align-items: center;
   justify-content: center;
   padding: 1.25rem;
@@ -201,7 +201,8 @@ html.soft-ui .app-stage {
   padding-bottom: 7rem;
 }
 html.soft-ui .chat-panel {
-  height: calc(100dvh - 8.25rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  height: calc(100vh - 8.25rem - var(--safe-t) - var(--safe-b));
+  height: calc(100dvh - 8.25rem - var(--safe-t) - var(--safe-b));
   min-height: 18rem;
 }
 /* Chat composer stays on one line on narrow screens. */
@@ -222,9 +223,9 @@ html.soft-ui .chat-panel form .btn {
 .soft-tabbar {
   position: fixed;
   z-index: 35;
-  left: 0.75rem;
-  right: 0.75rem;
-  bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  left: calc(0.75rem + var(--safe-l));
+  right: calc(0.75rem + var(--safe-r));
+  bottom: calc(0.75rem + var(--safe-b));
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   max-width: 32rem;
@@ -270,4 +271,224 @@ html.soft-ui .chat-panel form .btn {
 /* Give the space back while typing, so the keyboard does not push the bar over the field. */
 html.soft-ui:has(.app-stage input:focus, .app-stage textarea:focus) .soft-tabbar {
   visibility: hidden;
+}
+
+/* ---------- every phone size: small, large, foldable, landscape, notched ---------- */
+html.soft-ui .grid > * {
+  min-width: 0; /* long names shorten inside a column instead of widening the page */
+}
+html.soft-ui .app-stage {
+  z-index: auto; /* lets pop-ups opened by a page sit above the tab bar */
+  overflow-wrap: anywhere;
+}
+html.soft-ui [class*="text-[7px]"],
+html.soft-ui [class*="text-[8px]"],
+html.soft-ui [class*="text-[9px]"],
+html.soft-ui [class*="text-[10px]"],
+html.soft-ui .face-badge {
+  font-size: 11px;
+}
+.soft-tab > * {
+  max-width: 100%;
+}
+
+/* Menu */
+html.soft-ui aside.fixed.left-0 {
+  width: min(18rem, 86vw);
+  top: var(--safe-t);
+  height: calc(100vh - var(--safe-t) - var(--safe-b));
+  height: calc(100dvh - var(--safe-t) - var(--safe-b));
+  padding-left: var(--safe-l);
+  box-shadow: 0 -4rem 0 var(--soft-bg), 0 4rem 0 var(--soft-bg); /* behind the system bars */
+}
+
+/* Calls, pop-ups and notices keep clear of the notch and the system bars, and scroll when tall. */
+html.soft-ui .fixed.inset-0.flex {
+  padding: calc(0.75rem + var(--safe-t)) calc(0.75rem + var(--safe-r)) calc(0.75rem + var(--safe-b))
+    calc(0.75rem + var(--safe-l));
+}
+html.soft-ui .fixed.inset-0.flex > :not(button):not(audio) {
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+html.soft-ui .fixed.inset-0.flex > form {
+  border-radius: 1.5rem;
+}
+html.soft-ui .call-banner {
+  padding-top: calc(0.75rem + var(--safe-t));
+  padding-left: calc(1rem + var(--safe-l));
+  padding-right: calc(1rem + var(--safe-r));
+}
+html.soft-ui .call-invite {
+  top: calc(1rem + var(--safe-t));
+}
+html.soft-ui .call-toast {
+  top: calc(0.5rem + var(--safe-t)); /* at the bottom it would cover Accept and Decline */
+  bottom: auto;
+}
+html.soft-ui .call-actions {
+  position: sticky;
+  bottom: 0;
+  gap: 0.6rem;
+  padding: 0.9rem 1rem;
+  background: #020617;
+}
+html.soft-ui .call-self {
+  height: 5.5rem;
+  width: 4.75rem;
+  bottom: 0.6rem;
+  right: 0.6rem;
+}
+html.soft-ui .soft-fill {
+  height: calc(100vh - 8.25rem - var(--safe-t) - var(--safe-b));
+  height: calc(100dvh - 8.25rem - var(--safe-t) - var(--safe-b));
+  min-height: 18rem;
+}
+
+/* Narrow: small phones and folded foldables */
+@media (max-width: 359px) {
+  html.soft-ui .app-stage {
+    padding-inline: 0.75rem;
+  }
+  html.soft-ui .soft-auth {
+    padding: 0.75rem;
+  }
+  html.soft-ui .soft-auth-panel {
+    padding: 1.5rem 1rem;
+    border-radius: 1.75rem;
+  }
+  html.soft-ui .card {
+    padding: 0.9rem;
+  }
+  html.soft-ui .btn {
+    padding-inline: 0.8rem;
+  }
+  html.soft-ui .soft-tabbar {
+    left: calc(0.4rem + var(--safe-l));
+    right: calc(0.4rem + var(--safe-r));
+    padding: 0.25rem;
+  }
+  html.soft-ui .chat-panel form .flex {
+    gap: 0.25rem;
+  }
+  html.soft-ui .chat-panel form .btn,
+  html.soft-ui .chat-panel .btn {
+    padding-inline: 0.45rem;
+  }
+  html.soft-ui .chat-panel form .flex > input.input {
+    padding-inline: 0.6rem;
+  }
+}
+
+/* Typing: the bar is hidden, so the conversation takes its room. */
+html.soft-ui .chat-panel:has(form input:focus) {
+  height: calc(100dvh - 2rem - var(--safe-t) - var(--safe-b));
+  min-height: 0;
+}
+
+/* Short: phones held sideways */
+@media (max-height: 500px) {
+  html.soft-ui .soft-tabbar {
+    bottom: calc(0.35rem + var(--safe-b));
+    padding: 0.2rem;
+    border-radius: 1.25rem;
+  }
+  html.soft-ui .soft-tab {
+    min-height: 2.75rem;
+    flex-direction: row;
+    gap: 0.4rem;
+    border-radius: 1rem;
+  }
+  html.soft-ui .app-stage {
+    padding-top: 0.6rem;
+    padding-bottom: 4.5rem;
+  }
+  html.soft-ui .chat-panel,
+  html.soft-ui .soft-fill {
+    height: calc(100vh - 4.6rem - var(--safe-t) - var(--safe-b));
+    height: calc(100dvh - 4.6rem - var(--safe-t) - var(--safe-b));
+    min-height: 0;
+  }
+  html.soft-ui .chat-panel > div:first-child,
+  html.soft-ui .chat-panel > form {
+    margin-block: 0.25rem;
+    padding-block: 0.25rem;
+  }
+  html.soft-ui .chat-panel .min-h-64 {
+    min-height: 0;
+    padding: 0.5rem;
+  }
+  html.soft-ui .soft-auth-panel {
+    padding-block: 1.25rem;
+  }
+  html.soft-ui aside.fixed.left-0 {
+    overflow-y: auto;
+  }
+  html.soft-ui aside.fixed.left-0 > nav {
+    flex: none;
+    overflow: visible;
+  }
+  html.soft-ui .call-info {
+    padding: 0.9rem 1rem;
+  }
+  html.soft-ui .call-info > .relative {
+    margin-block: -0.6rem;
+    transform: scale(0.65);
+  }
+  html.soft-ui .call-info h2 {
+    font-size: 1.25rem;
+    line-height: 1.5rem;
+  }
+  html.soft-ui .call-info p {
+    margin-top: 0.1rem;
+    margin-bottom: 0;
+  }
+  html.soft-ui .call-video {
+    aspect-ratio: auto;
+    height: calc(100vh - 9rem - var(--safe-t) - var(--safe-b));
+    height: calc(100dvh - 9rem - var(--safe-t) - var(--safe-b));
+    min-height: 8rem;
+  }
+  html.soft-ui .call-grid {
+    min-height: 8rem;
+  }
+  html.soft-ui .call-actions {
+    padding-block: 0.5rem;
+  }
+}
+
+/* Typing on a sideways phone leaves a sliver: keep the messages and the field. */
+@media (max-height: 340px) {
+  html.soft-ui .chat-panel:has(form input:focus) {
+    height: calc(100dvh - 0.5rem - var(--safe-t) - var(--safe-b));
+    padding: 0.25rem 0.5rem !important;
+  }
+  html.soft-ui .app-stage:has(.chat-panel form input:focus) {
+    padding-top: 0.25rem;
+  }
+  html.soft-ui .chat-panel:has(form input:focus) > form {
+    margin-block: 0;
+    padding-block: 0.25rem 0;
+  }
+  html.soft-ui .chat-panel:has(form input:focus) > form .input {
+    padding-block: 0.4rem;
+  }
+  html.soft-ui .chat-panel:has(form input:focus) > div:first-child {
+    display: none;
+  }
+}
+
+/* Tablets and opened foldables show the full menu, so the bar is not needed. */
+@media (min-width: 1024px) {
+  html.soft-ui .soft-tabbar {
+    display: none;
+  }
+  html.soft-ui .app-stage {
+    padding-bottom: 1.5rem;
+  }
+  html.soft-ui .chat-panel,
+  html.soft-ui .soft-fill {
+    height: calc(100dvh - 3.5rem - var(--safe-t) - var(--safe-b));
+  }
 }

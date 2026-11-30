@@ -273,6 +273,7 @@ export default function UserChat() {
   const messagesEndRef = useRef(null);
   const imageInputRef = useRef(null);
   const draftInputRef = useRef(null);
+  const emojiButtonRef = useRef(null);
   const mediaRecorderRef = useRef(null);
   const voiceChunksRef = useRef([]);
 
@@ -945,6 +946,7 @@ export default function UserChat() {
                   </button>
                   <div className="relative flex">
                     <button
+                      ref={emojiButtonRef}
                       type="button"
                       onClick={() => setEmojiOpen((open) => !open)}
                       disabled={sending || recording}
@@ -954,7 +956,7 @@ export default function UserChat() {
                     >
                       <FaceSmileIcon className="h-5 w-5" />
                     </button>
-                    {emojiOpen ? <EmojiPicker onSelect={insertEmoji} onClose={() => setEmojiOpen(false)} /> : null}
+                    {emojiOpen ? <EmojiPicker anchorRef={emojiButtonRef} onSelect={insertEmoji} onClose={() => setEmojiOpen(false)} /> : null}
                   </div>
                   <input
                     ref={draftInputRef}

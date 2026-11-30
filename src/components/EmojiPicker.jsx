@@ -55,11 +55,13 @@ export default function EmojiPicker({ onSelect, onClose, align = "left", quick =
       const rect = anchorRef.current.getBoundingClientRect();
       const height = quick ? PICKER_HEIGHT_QUICK : PICKER_HEIGHT;
       const width = Math.min(PICKER_WIDTH, window.innerWidth - 16);
-      const above = rect.top - height - 8 >= 8 || rect.bottom + height + 8 > window.innerHeight;
-      const top = above ? Math.max(8, rect.top - height - 8) : rect.bottom + 8;
+      // The app pads <html> by the status bar or notch.
+      const edge = 8 + (parseFloat(getComputedStyle(document.documentElement).paddingTop) || 0);
+      const above = rect.top - height - 8 >= edge || rect.bottom + height + 8 > window.innerHeight;
+      const top = above ? Math.max(edge, rect.top - height - 8) : rect.bottom + 8;
       const preferredLeft = align === "right" ? rect.right - width : rect.left;
       const left = Math.min(Math.max(8, preferredLeft), window.innerWidth - width - 8);
-      setPosition({ top, left, width });
+      setPosition({ top, left, width, maxHeight: window.innerHeight - top - 8 });
     };
     place();
     window.addEventListener("resize", place);
@@ -96,7 +98,7 @@ export default function EmojiPicker({ onSelect, onClose, align = "left", quick =
       ref={ref}
       role="dialog"
       aria-label="Choose an emoji"
-      style={floating ? { position: "fixed", top: position.top, left: position.left, width: position.width } : undefined}
+      style={floating ? { position: "fixed", top: position.top, left: position.left, width: position.width, maxHeight: position.maxHeight, overflowY: "auto" } : undefined}
       className={`z-[90] rounded-xl border border-slate-200 bg-white p-2 shadow-xl ${
         floating
           ? ""

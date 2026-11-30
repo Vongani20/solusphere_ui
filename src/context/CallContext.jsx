@@ -195,7 +195,7 @@ function CallStatusBanner({
 
   return (
     <div
-      className={`fixed left-0 right-0 top-0 z-[95] border-b px-4 py-3 shadow-lg ${
+      className={`call-banner fixed left-0 right-0 top-0 z-[95] border-b px-4 py-3 shadow-lg ${
         isIncoming
           ? "animate-pulse border-emerald-400 bg-emerald-600 text-white"
           : isOutgoing
@@ -323,7 +323,7 @@ function useIncomingCallAlerts(callPhase, callSession) {
 function CallErrorBanner({ message, onDismiss }) {
   if (!message) return null;
   return (
-    <div className="fixed bottom-4 left-1/2 z-[110] w-[min(92vw,28rem)] -translate-x-1/2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 shadow-xl">
+    <div className="call-toast fixed bottom-4 left-1/2 z-[110] w-[min(92vw,28rem)] -translate-x-1/2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 shadow-xl">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm font-bold text-rose-900">Call failed</p>
@@ -404,16 +404,16 @@ function CallOverlay({
         }`}
       >
         {showActiveMedia && isVideo ? (
-          <div className="relative aspect-video w-full bg-black">
+          <div className="call-video relative aspect-video w-full bg-black">
             <MediaTile stream={remoteStream} label={`${label} camera off`} className="h-full w-full" />
             <MediaTile
               stream={localStream}
               label="You"
-              className="absolute bottom-4 right-4 h-28 w-40 rounded-lg border border-white/20 shadow-lg"
+              className="call-self absolute bottom-4 right-4 h-28 w-40 rounded-lg border border-white/20 shadow-lg"
             />
           </div>
         ) : (
-          <div className="flex flex-col items-center px-8 pb-8 pt-12 text-center text-white">
+          <div className="call-info flex flex-col items-center px-8 pb-8 pt-12 text-center text-white">
             <div className="relative mb-6">
               {isIncoming ? (
                 <>
@@ -459,7 +459,7 @@ function CallOverlay({
           </div>
         ) : null}
 
-        <div className="flex flex-wrap items-center justify-center gap-3 border-t border-slate-800 px-6 py-5">
+        <div className="call-actions flex flex-wrap items-center justify-center gap-3 border-t border-slate-800 px-6 py-5">
           {callPhase === "incoming" ? (
             <>
               <button

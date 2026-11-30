@@ -727,7 +727,7 @@ export function GroupCallProvider({ children }) {
       {children}
 
       {invite ? (
-        <div className="fixed inset-x-4 top-4 z-[110] mx-auto max-w-md rounded-2xl border border-emerald-400 bg-gradient-to-b from-emerald-950 to-slate-950 p-5 text-white shadow-2xl">
+        <div className="call-invite fixed inset-x-4 top-4 z-[110] mx-auto max-w-md rounded-2xl border border-emerald-400 bg-gradient-to-b from-emerald-950 to-slate-950 p-5 text-white shadow-2xl">
           <div className="flex items-center gap-3">
             <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-500/20">
               <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/30" />
@@ -793,7 +793,7 @@ export function GroupCallProvider({ children }) {
             </div>
 
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
-            <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="call-grid grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-4 sm:grid-cols-2 lg:grid-cols-3">
               <Tile
                 name={currentUser?.username || "You"}
                 image={currentUser?.image_url}
@@ -842,7 +842,7 @@ export function GroupCallProvider({ children }) {
               <div className="border-t border-rose-500/30 bg-rose-950/40 px-6 py-3 text-sm font-medium text-rose-200">{error}</div>
             ) : null}
 
-            <div className="flex flex-wrap items-center justify-center gap-3 border-t border-slate-800 px-6 py-4">
+            <div className="call-actions flex flex-wrap items-center justify-center gap-3 border-t border-slate-800 px-6 py-4">
               {phase === "ended" ? (
                 <button
                   type="button"
