@@ -45,11 +45,11 @@ export default function Login() {
 
       <form onSubmit={handleSubmit} className={soft ? "soft-login space-y-5" : "space-y-4"}>
         <AuthField
-          label="Email Address"
-          type="email"
+          label="Username or Email"
+          type="text"
           value={email}
           onChange={setEmail}
-          placeholder={soft ? "Email address" : "you@example.com"}
+          placeholder={soft ? "Username or email" : "username or you@example.com"}
         />
 
         <AuthField
