@@ -3,16 +3,16 @@ import { Link, useLocation } from "react-router-dom";
 import {
   Bars3Icon,
   ChatBubbleLeftRightIcon,
-  CheckCircleIcon,
   HomeIcon,
+  LifebuoyIcon,
   VideoCameraIcon,
 } from "@heroicons/react/24/outline";
 
 const TABS = [
   { label: "Home", href: "/dashboard", icon: HomeIcon },
   { label: "Chat", href: "/user-chat", icon: ChatBubbleLeftRightIcon },
-  { label: "Tasks", href: "/tasks", icon: CheckCircleIcon },
   { label: "Meet", href: "/meetings", icon: VideoCameraIcon },
+  { label: "Help", href: "/helpdesk", icon: LifebuoyIcon },
 ];
 
 /** Floating bottom navigation of the soft mobile design. "Menu" opens the full sidebar. */

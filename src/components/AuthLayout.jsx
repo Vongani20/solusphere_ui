@@ -52,7 +52,7 @@ export function AuthAlert({ tone, children }) {
 
 export default function AuthLayout({
   heroTitle = "SoluSphere",
-  heroSubtitle = "Operations · support · automation · analysis",
+  heroSubtitle = "Chat · meetings · help desk · birthdays",
   title,
   children,
   backLink,
@@ -103,13 +103,13 @@ export default function AuthLayout({
             your whole operation.
           </h2>
           <p className="mt-4 max-w-md text-base text-slate-300">
-            Chat, calls, tasks, tenders, CVs and analysis, connected in one secure workspace.
+            Chat, calls, meetings, help desk and birthdays, connected in one secure workspace.
           </p>
           <div className="relative mt-4 flex justify-center">
             <Sphere3D size={400} points={280} />
           </div>
           <ul className="mt-2 flex flex-wrap gap-2">
-            {["Face sign-in", "Secure calls", "AI tender proposals", "Paperless"].map((chip) => (
+            {["Face sign-in", "Secure calls", "Online meetings", "Paperless"].map((chip) => (
               <li key={chip} className="tech-chip">
                 {chip}
               </li>

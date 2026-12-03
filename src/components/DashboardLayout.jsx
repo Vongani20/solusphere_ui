@@ -22,6 +22,7 @@ import {
 } from "@heroicons/react/24/solid";
 import api, { clearSession, getStoredUser } from "../services/api";
 import { externalTools } from "../data/externalTools";
+import { SHOW_EXTERNAL_TOOLS, isEnabled } from "../config/features";
 import { useCall } from "../context/CallContext";
 import { useChatInbox } from "../hooks/useChatInbox";
 import DimensionalIcon from "./DimensionalIcon";
@@ -62,7 +63,7 @@ export default function DashboardLayout({ children }) {
   const showCallBanner = callPhase !== "idle" && callPhase !== "ended";
   const incomingCallerId = callPhase === "incoming" ? callSession?.caller_id : null;
   const visibleNavigation = useMemo(
-    () => navigation.filter((item) => !item.adminOnly || user?.role === "admin"),
+    () => navigation.filter((item) => isEnabled(item.href) && (!item.adminOnly || user?.role === "admin")),
     [user?.role]
   );
 
@@ -75,6 +76,7 @@ export default function DashboardLayout({ children }) {
 
   // Open-task badge for the Tasks menu item.
   useEffect(() => {
+    if (!isEnabled("/tasks")) return undefined;
     let mounted = true;
     const load = () =>
       api
@@ -178,6 +180,8 @@ export default function DashboardLayout({ children }) {
               </Link>
             );
           })}
+          {SHOW_EXTERNAL_TOOLS ? (
+          <>
           <p className="px-2 pb-1 pt-4 text-[8px] font-bold uppercase tracking-wide text-muted">External</p>
           {externalTools.map((item, index) => {
             const tone = ["teal", "forest", "amber"][index % 3];
@@ -195,6 +199,8 @@ export default function DashboardLayout({ children }) {
               </a>
             );
           })}
+          </>
+          ) : null}
         </nav>
 
         <div className="border-t border-[#e1e6ea] p-3">

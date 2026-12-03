@@ -25,6 +25,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { CallProvider } from "./context/CallContext";
 import { GroupCallProvider } from "./context/GroupCallContext";
+import { isEnabled } from "./config/features";
 import useIdleLogout from "./hooks/useIdleLogout";
 import usePresenceHeartbeat from "./hooks/usePresenceHeartbeat";
 
@@ -59,115 +60,115 @@ function App() {
         />
         <Route
           path="/birthdays"
-          element={
+          element={!isEnabled("/birthdays") ? <Navigate to="/dashboard" replace /> : (
             <ProtectedRoute>
               <Birthdays />
             </ProtectedRoute>
-          }
+          )}
         />
         <Route
           path="/profile"
-          element={
+          element={!isEnabled("/profile") ? <Navigate to="/dashboard" replace /> : (
             <ProtectedRoute>
               <Profile />
             </ProtectedRoute>
-          }
+          )}
         />
         <Route
           path="/update-password"
-          element={
+          element={!isEnabled("/update-password") ? <Navigate to="/dashboard" replace /> : (
             <ProtectedRoute>
               <UpdatePassword />
             </ProtectedRoute>
-          }
+          )}
         />
         <Route
           path="/events"
-          element={
+          element={!isEnabled("/events") ? <Navigate to="/dashboard" replace /> : (
             <ProtectedRoute>
               <Events />
             </ProtectedRoute>
-          }
+          )}
         />
         <Route
           path="/user-chat"
-          element={
+          element={!isEnabled("/user-chat") ? <Navigate to="/dashboard" replace /> : (
             <ProtectedRoute>
               <UserChat />
             </ProtectedRoute>
-          }
+          )}
         />
         <Route
           path="/helpdesk"
-          element={
+          element={!isEnabled("/helpdesk") ? <Navigate to="/dashboard" replace /> : (
             <ProtectedRoute>
               <HelpDesk />
             </ProtectedRoute>
-          }
+          )}
         />
         <Route
           path="/chatbot"
-          element={
+          element={!isEnabled("/chatbot") ? <Navigate to="/dashboard" replace /> : (
             <ProtectedRoute>
               <Chatbot />
             </ProtectedRoute>
-          }
+          )}
         />
         <Route
           path="/bpo"
-          element={
+          element={!isEnabled("/bpo") ? <Navigate to="/dashboard" replace /> : (
             <ProtectedRoute>
               <BPOAnalysis />
             </ProtectedRoute>
-          }
+          )}
         />
         <Route
           path="/uploads"
-          element={
+          element={!isEnabled("/uploads") ? <Navigate to="/dashboard" replace /> : (
             <ProtectedRoute>
               <FileUploads />
             </ProtectedRoute>
-          }
+          )}
         />
         <Route
           path="/cv-builder"
-          element={
+          element={!isEnabled("/cv-builder") ? <Navigate to="/dashboard" replace /> : (
             <ProtectedRoute>
               <CVBuilder />
             </ProtectedRoute>
-          }
+          )}
         />
         <Route
           path="/innovation"
-          element={
+          element={!isEnabled("/innovation") ? <Navigate to="/dashboard" replace /> : (
             <ProtectedRoute>
               <Innovation />
             </ProtectedRoute>
-          }
+          )}
         />
         <Route
           path="/tasks"
-          element={
+          element={!isEnabled("/tasks") ? <Navigate to="/dashboard" replace /> : (
             <ProtectedRoute>
               <Tasks />
             </ProtectedRoute>
-          }
+          )}
         />
         <Route
           path="/meetings"
-          element={
+          element={!isEnabled("/meetings") ? <Navigate to="/dashboard" replace /> : (
             <ProtectedRoute>
               <Meetings />
             </ProtectedRoute>
-          }
+          )}
         />
         <Route
           path="/rfp-builder"
-          element={
+          element={!isEnabled("/rfp-builder") ? <Navigate to="/dashboard" replace /> : (
             <ProtectedRoute>
               <RFPBuilder />
             </ProtectedRoute>
-          }
+          )}
         />
         <Route
           path="/admin"

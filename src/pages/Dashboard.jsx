@@ -7,6 +7,9 @@ import {
   CheckBadgeIcon,
   ClipboardDocumentListIcon,
   CloudArrowUpIcon,
+  GiftIcon,
+  LifebuoyIcon,
+  VideoCameraIcon,
   DocumentChartBarIcon,
   ExclamationTriangleIcon,
   SparklesIcon,
@@ -20,10 +23,14 @@ import UserAvatar from "../components/UserAvatar";
 import Sphere3D from "../components/Sphere3D";
 import TechBackground from "../components/TechBackground";
 import { externalTools } from "../data/externalTools";
+import { SHOW_EXTERNAL_TOOLS, isEnabled } from "../config/features";
 import api, { getApiError, getStoredUser } from "../services/api";
 import { formatDate, titleize } from "../utils/formatters";
 
-const quickActions = [
+const allQuickActions = [
+  { to: "/meetings", icon: VideoCameraIcon, label: "Meetings", tone: "navy" },
+  { to: "/helpdesk", icon: LifebuoyIcon, label: "Help Desk", tone: "amber" },
+  { to: "/birthdays", icon: GiftIcon, label: "Birthdays", tone: "teal" },
   { to: "/bpo", icon: DocumentChartBarIcon, label: "Analyze PDF", tone: "teal" },
   { to: "/uploads", icon: CloudArrowUpIcon, label: "Upload File", tone: "amber" },
   { to: "/user-chat", icon: UserGroupIcon, label: "User Chat", tone: "forest" },
@@ -31,6 +38,10 @@ const quickActions = [
   { to: "/chatbot", icon: SparklesIcon, label: "SIA Chat", tone: "teal" },
   { to: "/rfp-builder", icon: ClipboardDocumentListIcon, label: "Tender Proposal", tone: "forest" },
 ];
+const quickActions = allQuickActions.filter((action) => isEnabled(action.to));
+const showAnalyses = isEnabled("/bpo");
+const showEvents = isEnabled("/events");
+const emptyList = { data: {} };
 
 export default function Dashboard() {
   const [profile, setProfile] = useState(() => getStoredUser());
@@ -46,8 +57,8 @@ export default function Dashboard() {
     async function loadDashboard() {
       const [profileResult, analysesResult, eventsResult, birthdaysResult] = await Promise.allSettled([
         api.get("/profile"),
-        api.get("/bpo/analyses", { params: { limit: 5 } }),
-        api.get("/events"),
+        showAnalyses ? api.get("/bpo/analyses", { params: { limit: 5 } }) : emptyList,
+        showEvents ? api.get("/events") : emptyList,
         api.get("/birthdays"),
       ]);
 
@@ -97,7 +108,7 @@ export default function Dashboard() {
     { label: "Birth date saved", value: birthReady ? 100 : 20, tone: "forest" },
     { label: "Analyses complete", value: completionRate || 12, tone: "amber" },
     { label: "Events live", value: events.length ? Math.min(100, events.length * 20) : 18, tone: "navy" },
-  ];
+  ].filter((item) => (showAnalyses || item.label !== "Analyses complete") && (showEvents || item.label !== "Events live"));
 
   const activity = useMemo(() => {
     const rows = analyses.slice(0, 4).map((analysis) => ({
@@ -167,7 +178,7 @@ export default function Dashboard() {
           </div>
         )}
 
-        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section className={`grid gap-4 sm:grid-cols-2 ${showAnalyses || showEvents ? "xl:grid-cols-4" : ""}`}>
           <MetricTile
             tone="teal"
             icon={UserCircleIcon}
@@ -182,6 +193,7 @@ export default function Dashboard() {
             value={faceReady ? "Verified" : "Pending"}
             detail={faceReady ? "Biometric login is active" : "Registration required"}
           />
+          {showAnalyses ? (
           <MetricTile
             tone="forest"
             icon={DocumentChartBarIcon}
@@ -189,6 +201,8 @@ export default function Dashboard() {
             value={String(analyses.length)}
             detail={`${completedAnalyses} completed`}
           />
+          ) : null}
+          {showEvents ? (
           <MetricTile
             tone="navy"
             icon={CalendarDaysIcon}
@@ -196,17 +210,19 @@ export default function Dashboard() {
             value={String(events.length)}
             detail={events[0]?.title || "No events loaded"}
           />
+          ) : null}
         </section>
 
         <section className="grid gap-5 xl:grid-cols-[1.35fr_0.95fr]">
           <div className="space-y-5">
+            {showAnalyses || showEvents ? (
             <div className="dash-card p-5">
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-bold text-[#2d353c]">Activity</h2>
                   <p className="text-sm text-[#7b858d]">Recent analyses and events at a glance</p>
                 </div>
-                <Link to="/bpo" className="text-sm font-bold text-[#0285a1] hover:underline">
+                <Link to={showAnalyses ? "/bpo" : "/events"} className="text-sm font-bold text-[#0285a1] hover:underline">
                   View all
                 </Link>
               </div>
@@ -233,6 +249,7 @@ export default function Dashboard() {
                 )}
               </div>
             </div>
+            ) : null}
 
             <div className="dash-card p-5">
               <div className="mb-4">
@@ -281,6 +298,7 @@ export default function Dashboard() {
               </div>
             </div>
 
+            {SHOW_EXTERNAL_TOOLS ? (
             <div className="dash-card p-5">
               <div className="mb-4">
                 <h2 className="text-lg font-bold text-[#2d353c]">Connected tools</h2>
@@ -309,6 +327,7 @@ export default function Dashboard() {
                 })}
               </div>
             </div>
+            ) : null}
 
             <div className="dash-card overflow-hidden p-0">
               <div className="bg-gradient-to-br from-[#2f6b45] via-[#0285a1] to-[#026d84] px-5 py-5 text-white">
