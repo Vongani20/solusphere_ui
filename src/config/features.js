@@ -12,7 +12,7 @@ export const ENABLED_MODULES = [
 ];
 
 // Links to outside tools (Xero, ESS, Rewarded) in the menu and on the home page.
-export const SHOW_EXTERNAL_TOOLS = false;
+export const SHOW_EXTERNAL_TOOLS = true;
 
 export function isEnabled(path) {
   return ENABLED_MODULES.includes(path);
