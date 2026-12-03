@@ -31,7 +31,6 @@ const emptyUserForm = {
   username: "",
   email: "",
   phone_number: "",
-  birth_date: "",
   password: "",
   role: "user",
 };
@@ -387,7 +386,6 @@ export default function Admin() {
       username: user.username || "",
       email: user.email || "",
       phone_number: user.phone_number || "",
-      birth_date: user.birth_date || "",
       password: "",
       role: user.role || "user",
     });
@@ -405,10 +403,6 @@ export default function Admin() {
       phone_number: userForm.phone_number.trim(),
       role: userForm.role,
     };
-    // New users add their own birthday in their profile; when editing, keep any date shown.
-    if (editingUserID && userForm.birth_date) {
-      payload.birth_date = userForm.birth_date;
-    }
     if (!editingUserID || userForm.password.trim()) {
       payload.password = userForm.password;
     }
@@ -760,9 +754,6 @@ export default function Admin() {
                 <AdminInput label="Username" value={userForm.username} onChange={(value) => setUserFormField(setUserForm, "username", value)} icon={UserIcon} required />
                 <AdminInput label="Email" type="email" value={userForm.email} onChange={(value) => setUserFormField(setUserForm, "email", value)} icon={EnvelopeIcon} required />
                 <AdminInput label="Phone" type="tel" value={userForm.phone_number} onChange={(value) => setUserFormField(setUserForm, "phone_number", value)} icon={PhoneIcon} />
-                {editingUserID ? (
-                  <AdminInput label="Birth date" type="date" value={userForm.birth_date} onChange={(value) => setUserFormField(setUserForm, "birth_date", value)} icon={CalendarDaysIcon} />
-                ) : null}
                 <AdminInput
                   label={editingUserID ? "New Password" : "Temporary Password"}
                   type="password"
