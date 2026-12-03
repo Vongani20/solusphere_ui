@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   ArrowPathIcon,
   ChevronLeftIcon,
@@ -19,11 +20,12 @@ import { AvatarWithPresence, PresenceIndicator } from "../components/PresenceInd
 import UserAvatar from "../components/UserAvatar";
 import EmojiPicker from "../components/EmojiPicker";
 import GroupCallPicker from "../components/GroupCallPicker";
+import { ChatMessageBubble, TypingBubble } from "../components/ChatMessageBubble";
+import ChannelChat from "../components/ChannelChat";
 import { GROUP_CALL_MAX, useGroupCall } from "../context/GroupCallContext";
 import { useCall } from "../context/CallContext";
 import api, { getApiError, getStoredUser } from "../services/api";
-import { resolveImageUrl } from "../utils/assets";
-import { formatDate, titleize } from "../utils/formatters";
+import { titleize } from "../utils/formatters";
 import { formatPresenceLabel } from "../utils/presence";
 
 function conversationKey(user) {
@@ -53,194 +55,48 @@ function conversationPreviewIcon(type) {
   }
 }
 
-const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|‍|️|\s)+$/u;
-
-function isEmojiOnly(text) {
-  if (!text || !EMOJI_ONLY.test(text)) return false;
-  const count = [...text.matchAll(/\p{Extended_Pictographic}/gu)].length;
-  return count > 0 && count <= 3;
-}
-
-function groupReactions(reactions = [], currentUserId) {
-  const groups = new Map();
-  for (const reaction of reactions) {
-    const group = groups.get(reaction.emoji) || { emoji: reaction.emoji, count: 0, names: [], mine: false };
-    group.count += 1;
-    group.names.push(reaction.user_id === currentUserId ? "You" : reaction.username);
-    if (reaction.user_id === currentUserId) group.mine = true;
-    groups.set(reaction.emoji, group);
-  }
-  return [...groups.values()];
-}
-
-function formatTime(value) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-}
-
-function ReadReceipt({ message, onLightBackground }) {
-  if (message.read_at) {
-    return (
-      <span
-        className={`inline-flex items-center font-semibold ${onLightBackground ? "text-sky-600" : "text-sky-200"}`}
-        title={`Seen by ${message.receiver_username} · ${formatDate(message.read_at)}`}
-      >
-        <span aria-hidden="true" className="tracking-[-0.3em]">✓✓</span>
-        <span className="ml-1.5">Seen {formatTime(message.read_at)}</span>
-      </span>
-    );
-  }
+function ChatModeSwitch({ mode, onChange, directCount, channelCount }) {
+  const tabs = [
+    { value: "direct", label: "Direct", Icon: UserIcon, count: directCount },
+    { value: "channels", label: "Channels", Icon: UserGroupIcon, count: channelCount },
+  ];
   return (
-    <span className="inline-flex items-center gap-1" title="Sent · not seen yet">
-      <span aria-hidden="true">✓</span>
-      <span>Sent</span>
-    </span>
-  );
-}
-
-function TypingBubble({ user }) {
-  return (
-    <div className="flex items-end gap-2 sm:gap-3" aria-live="polite">
-      <span className="hidden shrink-0 sm:block">
-        <UserAvatar user={user} className="h-9 w-9" iconClassName="h-5 w-5" />
-      </span>
-      <div className="rounded-2xl bg-slate-100 px-4 py-3" title={`${user?.username || "They"} is typing`}>
-        <span className="sr-only">{user?.username || "They"} is typing</span>
-        <span className="typing-dots" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function ChatMessageBubble({ message, ownMessage, currentUser, onReact }) {
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const reactButtonRef = useRef(null);
-  const sender = { username: message.sender_username, image_url: message.sender_image_url };
-  const attachmentUrl = resolveImageUrl(message.attachment_url);
-  const emojiOnly = (message.message_type || "text") === "text" && isEmojiOnly(message.message);
-  const reactionGroups = groupReactions(message.reactions, currentUser?.id);
-
-  const react = (emoji) => {
-    setPickerOpen(false);
-    onReact?.(message, emoji);
-  };
-
-  return (
-    <div className={`group flex items-end gap-2 sm:gap-3 ${ownMessage ? "justify-end" : "justify-start"}`}>
-      {!ownMessage ? (
-        <span className="hidden shrink-0 sm:block">
-          <UserAvatar user={sender} className="h-9 w-9" iconClassName="h-5 w-5" />
-        </span>
-      ) : null}
-      <div className={`flex min-w-0 max-w-[92%] items-center gap-1 sm:max-w-[82%] ${ownMessage ? "flex-row-reverse" : ""}`}>
-        <div className="min-w-0">
-          <div
-            className={`rounded-lg ${
-              emojiOnly
-                ? "bg-transparent px-1 py-1"
-                : ownMessage
-                  ? "bubble-3d bg-primary px-4 py-3 text-white"
-                  : "bubble-3d bg-slate-100 px-4 py-3 text-slate-900"
+    <div role="tablist" aria-label="Chat type" className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+      {tabs.map(({ value, label, Icon, count }) => {
+        const selected = mode === value;
+        return (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            onClick={() => onChange(value)}
+            className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-bold transition ${
+              selected ? "bg-white text-slate-950 shadow-sm" : "text-slate-500 hover:text-slate-800"
             }`}
           >
-            {!emojiOnly ? (
-              <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="text-xs font-bold">{sender.username}</span>
-              </div>
+            <Icon className="h-4 w-4" />
+            {label}
+            {count > 0 ? (
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-white">
+                {count > 99 ? "99+" : count}
+              </span>
             ) : null}
-
-            {message.message_type === "image" && attachmentUrl ? (
-              <a href={attachmentUrl} target="_blank" rel="noreferrer" className="block">
-                <img
-                  src={attachmentUrl}
-                  alt={message.message || "Shared image"}
-                  className="max-h-72 w-full rounded-md object-cover"
-                />
-              </a>
-            ) : null}
-
-            {message.message_type === "voice" && attachmentUrl ? (
-              <audio controls preload="metadata" className="w-full max-w-sm">
-                <source src={attachmentUrl} type={message.attachment_mime || "audio/webm"} />
-              </audio>
-            ) : null}
-
-            {message.message ? (
-              <p className={`whitespace-pre-wrap break-words ${emojiOnly ? "text-4xl leading-tight" : "text-sm"}`}>
-                {message.message}
-              </p>
-            ) : null}
-
-            <p
-              className={`mt-2 flex flex-wrap items-center gap-x-2 text-[11px] ${
-                emojiOnly || !ownMessage ? "text-slate-500" : "text-white/75"
-              } ${ownMessage ? "justify-end" : ""}`}
-            >
-              <span>{formatDate(message.created_at)}</span>
-              {ownMessage ? <ReadReceipt message={message} onLightBackground={emojiOnly} /> : null}
-            </p>
-          </div>
-
-          {reactionGroups.length ? (
-            <div className={`-mt-1.5 flex flex-wrap gap-1 px-2 ${ownMessage ? "justify-end" : ""}`}>
-              {reactionGroups.map((group) => (
-                <button
-                  key={group.emoji}
-                  type="button"
-                  onClick={() => react(group.emoji)}
-                  title={`${group.names.join(", ")} reacted ${group.emoji}`}
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-sm shadow-sm transition ${
-                    group.mine
-                      ? "border-primary/40 bg-sky-50 text-primary-dark"
-                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                  }`}
-                >
-                  <span className="leading-none">{group.emoji}</span>
-                  {group.count > 1 ? <span className="text-xs font-semibold">{group.count}</span> : null}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-
-        <div className="shrink-0 self-center">
-          <button
-            ref={reactButtonRef}
-            type="button"
-            onClick={() => setPickerOpen((open) => !open)}
-            className="rounded-full p-1.5 text-slate-400 opacity-60 transition hover:bg-slate-100 hover:text-slate-700 focus:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
-            aria-label="React to message"
-            title="React"
-          >
-            <FaceSmileIcon className="h-5 w-5" />
           </button>
-          {pickerOpen ? (
-            <EmojiPicker
-              quick
-              anchorRef={reactButtonRef}
-              align={ownMessage ? "right" : "left"}
-              onSelect={react}
-              onClose={() => setPickerOpen(false)}
-            />
-          ) : null}
-        </div>
-      </div>
-      {ownMessage ? (
-        <span className="hidden shrink-0 sm:block">
-          <UserAvatar user={currentUser} className="h-9 w-9" iconClassName="h-5 w-5" />
-        </span>
-      ) : null}
+        );
+      })}
     </div>
   );
 }
 
 export default function UserChat() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const mode = searchParams.get("view") === "channels" ? "channels" : "direct";
+  const [channelUnread, setChannelUnread] = useState(0);
+  const setMode = useCallback(
+    (next) => setSearchParams(next === "channels" ? { view: "channels" } : {}, { replace: true }),
+    [setSearchParams]
+  );
   const [conversations, setConversations] = useState([]);
   const [inbox, setInbox] = useState({ unread_messages: 0, missed_calls: 0 });
   const [users, setUsers] = useState([]);
@@ -279,7 +135,8 @@ export default function UserChat() {
 
   const orderedMessages = useMemo(() => [...messages].reverse(), [messages]);
 
-  const activeUserID = conversationKey(activeUser);
+  // Only the visible direct chat polls and marks messages read.
+  const activeUserID = mode === "direct" ? conversationKey(activeUser) : undefined;
 
   const callPeerId = useMemo(() => {
     if (!callSession) return null;
@@ -315,6 +172,7 @@ export default function UserChat() {
 
   useEffect(() => {
     if (callPhase !== "incoming" || !callSession?.caller_id) return;
+    setMode("direct");
     const callerId = callSession.caller_id;
     setActiveUser((current) => {
       if (conversationKey(current) === callerId) return current;
@@ -323,7 +181,7 @@ export default function UserChat() {
       const fromUsers = users.find((item) => item.id === callerId);
       return fromUsers || current;
     });
-  }, [callPhase, callSession, conversations, users]);
+  }, [callPhase, callSession, conversations, users, setMode]);
 
   const loadSidebar = useCallback(async () => {
     setLoadingSidebar(true);
@@ -337,7 +195,9 @@ export default function UserChat() {
       const loadedConversations = conversationsRes.data.conversations || [];
       const loadedUsers = usersRes.data.users || [];
       setConversations(loadedConversations);
-      setInbox(conversationsRes.data.inbox || { unread_messages: 0, missed_calls: 0 });
+      const loadedInbox = conversationsRes.data.inbox || { unread_messages: 0, missed_calls: 0 };
+      setInbox(loadedInbox);
+      setChannelUnread(loadedInbox.channel_messages || 0);
       setUsers(loadedUsers);
       setActiveUser((current) => {
         const currentID = conversationKey(current);
@@ -609,12 +469,30 @@ export default function UserChat() {
   const activeDisplayName = activeUser?.username || activeUser?.email || "User";
   const activeRole = activeUser?.role ? titleize(activeUser.role) : "";
 
+  const switcher = (
+    <ChatModeSwitch
+      mode={mode}
+      onChange={setMode}
+      directCount={(inbox.unread_messages || 0) + (inbox.missed_calls || 0)}
+      channelCount={channelUnread}
+    />
+  );
+
+  if (mode === "channels") {
+    return (
+      <DashboardLayout>
+        <ChannelChat switcher={switcher} onUnreadChange={setChannelUnread} />
+      </DashboardLayout>
+    );
+  }
+
   return (
     <DashboardLayout>
       <div className="mx-auto grid max-w-7xl gap-4 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-6 xl:grid-cols-[22rem_minmax(0,1fr)]">
         <section
           className={`card min-w-0 lg:h-[calc(100dvh-7rem)] lg:overflow-y-auto ${activeUser ? "hidden lg:block" : ""}`}
         >
+          {switcher}
           <div className="mb-5 flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-slate-900 text-white">

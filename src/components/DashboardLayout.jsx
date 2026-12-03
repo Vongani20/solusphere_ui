@@ -56,7 +56,7 @@ export default function DashboardLayout({ children }) {
   const { callPhase, callSession } = useCall();
   const soft = useSoftUi();
   const inbox = useChatInbox(30000);
-  const inboxCount = inbox.unread_messages + inbox.missed_calls;
+  const inboxCount = (inbox.unread_messages || 0) + (inbox.missed_calls || 0) + (inbox.channel_messages || 0);
   const [taskSummary, setTaskSummary] = useState({ open: 0, overdue: 0 });
   const location = useLocation();
   const navigate = useNavigate();

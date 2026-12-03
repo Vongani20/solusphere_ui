@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../services/api";
 
-const emptyInbox = { unread_messages: 0, missed_calls: 0 };
+const emptyInbox = { unread_messages: 0, missed_calls: 0, channel_messages: 0 };
 
 export function useChatInbox(pollMs = 30000) {
   const [inbox, setInbox] = useState(emptyInbox);

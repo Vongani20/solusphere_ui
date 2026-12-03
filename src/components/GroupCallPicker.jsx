@@ -5,8 +5,10 @@ import UserAvatar from "./UserAvatar";
 import { PresenceIndicator } from "./PresenceIndicator";
 
 /**
- * Modal to choose people for a group call.
+ * Modal to choose people, for a group call or a chat channel.
  * With `showCallType`, the confirm callback receives (userIds, callType).
+ * `onlyIds` limits the list to those people; `extra` renders above the search box;
+ * `requireSelection={false}` allows confirming with nobody picked.
  */
 export default function GroupCallPicker({
   title = "Start a group call",
@@ -14,6 +16,12 @@ export default function GroupCallPicker({
   excludeIds = [],
   maxSelectable = 7,
   showCallType = false,
+  onlyIds = null,
+  extra = null,
+  requireSelection = true,
+  confirmDisabled = false,
+  busy = false,
+  errorMessage = "",
   onConfirm,
   onClose,
 }) {
@@ -52,9 +60,10 @@ export default function GroupCallPicker({
 
   const visible = useMemo(() => {
     const excluded = new Set(excludeIds);
+    const only = onlyIds ? new Set(onlyIds) : null;
     const needle = query.trim().toLowerCase();
     return users
-      .filter((user) => !excluded.has(user.id))
+      .filter((user) => !excluded.has(user.id) && (!only || only.has(user.id)))
       .filter(
         (user) =>
           !needle ||
@@ -62,7 +71,7 @@ export default function GroupCallPicker({
           user.email?.toLowerCase().includes(needle)
       )
       .sort((a, b) => Number(b.is_online) - Number(a.is_online) || a.username.localeCompare(b.username));
-  }, [excludeIds, query, users]);
+  }, [excludeIds, onlyIds, query, users]);
 
   const toggle = (id) => {
     setSelected((current) => {
@@ -90,10 +99,11 @@ export default function GroupCallPicker({
         </div>
 
         <div className="border-b border-slate-200 px-5 py-3">
+          {extra}
           <label className="relative block">
             <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
-              autoFocus
+              autoFocus={!extra}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search people"
@@ -123,7 +133,7 @@ export default function GroupCallPicker({
         </div>
 
         <div className="flex-1 space-y-1 overflow-y-auto px-3 py-2">
-          {error ? <p className="p-3 text-sm text-rose-700">{error}</p> : null}
+          {error || errorMessage ? <p className="p-3 text-sm text-rose-700">{errorMessage || error}</p> : null}
           {loading ? <p className="p-3 text-sm text-slate-500">Loading people…</p> : null}
           {!loading && !visible.length ? <p className="p-3 text-sm text-slate-500">No one to add.</p> : null}
           {visible.map((user) => {
@@ -162,7 +172,7 @@ export default function GroupCallPicker({
           </button>
           <button
             type="button"
-            disabled={!selected.length}
+            disabled={(requireSelection && !selected.length) || confirmDisabled || busy}
             onClick={() => onConfirm?.(selected, callType)}
             className="btn btn-primary disabled:cursor-not-allowed disabled:opacity-50"
           >
