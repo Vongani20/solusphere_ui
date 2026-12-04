@@ -183,6 +183,32 @@ html.dark .tech-bg-subtle .tech-bg-grid {
 .auth-page .auth-card .btn-secondary:hover {
   background: #f3f6f9;
 }
+/* Phones and the app: keep the card's look over the soft-ui control styles */
+.auth-page .auth-card .input,
+.auth-page .auth-card .btn,
+.auth-page .auth-card .auth-outline-btn {
+  border-radius: 0.375rem;
+  box-shadow: none;
+  transform: none;
+}
+.auth-page .auth-card .input:focus {
+  box-shadow: 0 0 0 3px rgba(2, 133, 161, 0.18);
+}
+.auth-page .auth-input-group .input {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+html.soft-ui .auth-page .auth-card .input {
+  font-size: 16px; /* below 16px, phones zoom in when a field is tapped */
+}
+html.soft-ui .auth-page .auth-card .text-primary {
+  color: #0079a1;
+}
+.auth-page {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
 .auth-alert {
   font-size: 15px;
   line-height: 1.6;

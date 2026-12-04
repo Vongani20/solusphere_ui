@@ -48,77 +48,6 @@ html.soft-ui .text-primary {
   color: var(--soft-accent);
 }
 
-/* ---------- sign-in pages ---------- */
-.soft-auth {
-  display: flex;
-  min-height: 100vh;
-  min-height: calc(100dvh - var(--safe-t) - var(--safe-b));
-  align-items: center;
-  justify-content: center;
-  padding: 1.25rem;
-  background: var(--soft-bg);
-  color: var(--soft-text);
-}
-.soft-auth-panel {
-  width: 100%;
-  max-width: 26rem;
-  border-radius: 2.25rem;
-  padding: 2rem 1.5rem;
-  background: var(--soft-bg);
-  box-shadow: 10px 10px 24px var(--soft-dark), -10px -10px 24px var(--soft-light);
-}
-.soft-auth-logo {
-  display: inline-flex;
-  height: 4.5rem;
-  width: 4.5rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: 1.5rem;
-  box-shadow: var(--soft-up);
-}
-.soft-auth .btn,
-.soft-auth .auth-outline-btn {
-  min-height: 3.25rem;
-  font-size: 15px;
-}
-.soft-auth .input {
-  min-height: 3.25rem;
-  padding-inline: 1.25rem;
-}
-.soft-auth .field-label {
-  padding-inline: 0.75rem;
-  font-size: 11px;
-}
-/* On the sign-in form the placeholders name the fields; labels stay for screen readers. */
-.soft-login .field-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.soft-or {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 1.5rem 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--soft-muted);
-}
-.soft-or::before,
-.soft-or::after {
-  content: "";
-  height: 2px;
-  flex: 1;
-  background: var(--soft-dark);
-}
-.soft-link {
-  font-weight: 700;
-  color: var(--soft-text);
-}
-
 /* ---------- controls ---------- */
 html.soft-ui .input {
   border-color: transparent;
@@ -147,11 +76,6 @@ html.soft-ui .btn-secondary,
 html.soft-ui .auth-outline-btn {
   background: var(--soft-bg);
   color: var(--soft-text);
-}
-html.soft-ui .soft-auth .btn-primary {
-  background: var(--soft-bg);
-  color: var(--soft-accent);
-  box-shadow: var(--soft-up);
 }
 html.soft-ui .btn:active:not(:disabled),
 html.soft-ui .auth-outline-btn:active {
@@ -351,13 +275,6 @@ html.soft-ui .soft-fill {
   html.soft-ui .app-stage {
     padding-inline: 0.75rem;
   }
-  html.soft-ui .soft-auth {
-    padding: 0.75rem;
-  }
-  html.soft-ui .soft-auth-panel {
-    padding: 1.5rem 1rem;
-    border-radius: 1.75rem;
-  }
   html.soft-ui .card {
     padding: 0.9rem;
   }
@@ -418,9 +335,6 @@ html.soft-ui .chat-panel:has(form input:focus) {
   html.soft-ui .chat-panel .min-h-64 {
     min-height: 0;
     padding: 0.5rem;
-  }
-  html.soft-ui .soft-auth-panel {
-    padding-block: 1.25rem;
   }
   html.soft-ui aside.fixed.left-0 {
     overflow-y: auto;
