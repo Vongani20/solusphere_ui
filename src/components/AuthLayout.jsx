@@ -1,6 +1,5 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import Sphere3D from "./Sphere3D";
 import TechBackground from "./TechBackground";
 import { useSoftUi } from "../utils/softUi";
 
@@ -52,7 +51,7 @@ export function AuthAlert({ tone, children }) {
 
 export default function AuthLayout({
   heroTitle = "SoluSphere",
-  heroSubtitle = "Chat · meetings · help desk · birthdays",
+  heroSubtitle,
   title,
   children,
   backLink,
@@ -74,7 +73,7 @@ export default function AuthLayout({
               <img src="/icon.png" alt="" className="h-10 w-10 object-contain" />
             </span>
             <p className="mt-4 text-2xl font-extrabold tracking-tight">{heroTitle}</p>
-            <p className="mt-1 text-xs font-medium text-label">{heroSubtitle}</p>
+            {heroSubtitle && <p className="mt-1 text-xs font-medium text-label">{heroSubtitle}</p>}
           </div>
           {title && <h1 className="sr-only">{title}</h1>}
           {children}
@@ -88,42 +87,8 @@ export default function AuthLayout({
     <div className="tech-surface relative min-h-screen overflow-hidden">
       <TechBackground variant="hero" className="fixed inset-0" />
 
-      <div className="relative z-10 mx-auto grid min-h-screen w-full max-w-6xl items-center gap-10 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:px-10">
-        {/* Brand side with the 3D fixture (large screens) */}
-        <section className="hidden min-w-0 lg:block">
-          <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/90 shadow-lg shadow-cyan-500/20">
-              <img src="/icon.png" alt="" className="h-6 w-6 rounded-md object-contain" />
-            </span>
-            <span className="text-lg font-bold tracking-tight text-white">SoluSphere</span>
-          </div>
-          <h2 className="tech-headline mt-8 text-5xl font-extrabold leading-[1.05] tracking-tight">
-            One sphere for
-            <br />
-            your whole operation.
-          </h2>
-          <p className="mt-4 max-w-md text-base text-slate-300">
-            Chat, calls, meetings, help desk and birthdays, connected in one secure workspace.
-          </p>
-          <div className="relative mt-4 flex justify-center">
-            <Sphere3D size={400} points={280} />
-          </div>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {["Face sign-in", "Secure calls", "Online meetings", "Paperless"].map((chip) => (
-              <li key={chip} className="tech-chip">
-                {chip}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* Form side */}
-        <div className="mx-auto w-full min-w-0 max-w-md">
-          <div className="mb-4 flex flex-col items-center lg:hidden">
-            <Sphere3D size={150} points={160} />
-            <span className="-mt-2 text-base font-bold tracking-tight text-white">SoluSphere</span>
-          </div>
-
+      <div className="relative z-10 flex min-h-screen w-full items-center justify-center px-4 py-8 sm:px-6">
+        <div className="w-full min-w-0 max-w-md">
           {backLink && (
             <Link
               to={backLink.to}
@@ -135,12 +100,12 @@ export default function AuthLayout({
 
           <div className="auth-glass">
             <div className="mb-5 flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-md ring-1 ring-slate-200">
-                <img src="/icon.png" alt="" className="h-6 w-6 rounded-md object-contain" />
+              <span className="auth-logo">
+                <img src="/icon.png" alt="" className="h-6 w-6 object-contain" />
               </span>
               <div className="min-w-0">
                 <div className="truncate text-base font-bold text-heading">{heroTitle}</div>
-                <div className="truncate text-[11px] font-medium text-label">{heroSubtitle}</div>
+                {heroSubtitle && <div className="truncate text-[11px] font-medium text-label">{heroSubtitle}</div>}
               </div>
             </div>
             {title && <h1 className="mb-4 text-xl font-bold text-heading">{title}</h1>}

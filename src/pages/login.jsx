@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FaceSmileIcon } from "@heroicons/react/24/outline";
-import Microsoft365Button from "../components/Microsoft365Button";
 import AuthLayout, { AuthAlert, AuthField } from "../components/AuthLayout";
 import { LOGOUT_REASON_KEY } from "../hooks/useIdleLogout";
 import api, { getApiError, saveSession } from "../services/api";
@@ -90,14 +89,10 @@ export default function Login() {
         <div className="my-4 h-px bg-border-ui" />
       )}
 
-      <button type="button" onClick={() => navigate("/face-login")} className={`auth-outline-btn ${soft ? "mb-4" : "mb-2.5"}`}>
+      <button type="button" onClick={() => navigate("/face-login")} className={`auth-outline-btn ${soft ? "mb-6" : "mb-3.5"}`}>
         <FaceSmileIcon className="h-4 w-4" />
         Face Login
       </button>
-
-      <Microsoft365Button className={soft ? "mb-6" : "mb-3.5"} onClick={() => navigate("/register")}>
-        Create Outlook 365 Account
-      </Microsoft365Button>
 
       <p className={`text-center font-medium ${soft ? "text-sm text-label" : "text-[10px] text-muted"}`}>
         Need an account?{" "}
