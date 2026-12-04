@@ -85,8 +85,8 @@ export default function ForgotPassword() {
       {step === "request" ? (
         <form onSubmit={sendCode} className="space-y-4">
           <div>
-            <h2 className="mb-1 text-[13px] font-bold text-heading">Forgot Password</h2>
-            <p className="mb-4 text-[10px] text-muted">Enter your email to receive a reset code.</p>
+            <h2 className="mb-1 text-base font-semibold text-heading">Forgot Password</h2>
+            <p className="text-sm text-muted">Enter your email to receive a reset code.</p>
           </div>
           <AuthField label="Email" type="email" value={email} onChange={setEmail} placeholder="you@example.com" />
           <button
@@ -99,7 +99,7 @@ export default function ForgotPassword() {
         </form>
       ) : (
         <form onSubmit={resetPassword} className="space-y-3.5">
-          <h2 className="text-[13px] font-bold text-heading">Update Password</h2>
+          <h2 className="text-base font-semibold text-heading">Update Password</h2>
           <AuthField label="Email" type="email" value={email} onChange={setEmail} placeholder="you@example.com" />
           <AuthField
             label="Reset Code"

@@ -59,7 +59,7 @@ export default function Register() {
         </AuthAlert>
       )}
 
-      <form onSubmit={handleRegister} className="space-y-3.5">
+      <form onSubmit={handleRegister} className="space-y-4">
         <AuthField label="Username" type="text" value={username} onChange={setUsername} placeholder="johndoe" />
         <AuthField label="Email" type="email" value={email} onChange={setEmail} placeholder="you@example.com" />
         <AuthField
@@ -99,12 +99,11 @@ export default function Register() {
         {loadingProvider === "outlook365" ? "Creating Outlook 365..." : "Create Outlook 365 Account"}
       </Microsoft365Button>
 
-      <p className="text-center text-[10px] font-medium text-muted">
-        Already registered?{" "}
-        <Link to="/login" className="font-bold text-primary hover:underline">
-          Sign in
+      <nav className="auth-links mt-5">
+        <Link to="/login" className="auth-link-primary">
+          Already registered? Sign in
         </Link>
-      </p>
+      </nav>
     </AuthLayout>
   );
 }

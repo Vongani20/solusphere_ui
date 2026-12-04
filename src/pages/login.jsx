@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FaceSmileIcon } from "@heroicons/react/24/outline";
+import { ArrowRightEndOnRectangleIcon, FaceSmileIcon } from "@heroicons/react/24/outline";
 import AuthLayout, { AuthAlert, AuthField } from "../components/AuthLayout";
 import { LOGOUT_REASON_KEY } from "../hooks/useIdleLogout";
 import api, { getApiError, saveSession } from "../services/api";
@@ -39,16 +39,16 @@ export default function Login() {
 
   return (
     <AuthLayout title="Sign In">
-      {notice && <AuthAlert tone="info">{notice}</AuthAlert>}
-      {error && <AuthAlert tone="error">{error}</AuthAlert>}
+      {notice && <AuthAlert tone="info" onClose={() => setNotice("")}>{notice}</AuthAlert>}
+      {error && <AuthAlert tone="error" onClose={() => setError("")}>{error}</AuthAlert>}
 
-      <form onSubmit={handleSubmit} className={soft ? "soft-login space-y-5" : "space-y-4"}>
+      <form onSubmit={handleSubmit} className={soft ? "soft-login space-y-5" : "space-y-5"}>
         <AuthField
           label="Username or Email"
           type="text"
           value={email}
           onChange={setEmail}
-          placeholder={soft ? "Username or email" : "username or you@example.com"}
+          placeholder={soft ? "Username or email" : undefined}
         />
 
         <AuthField
@@ -56,14 +56,7 @@ export default function Login() {
           type="password"
           value={password}
           onChange={setPassword}
-          placeholder={soft ? "Password" : "********"}
-          action={
-            soft ? null : (
-              <Link to="/forgot-password" className="normal-case text-primary hover:underline">
-                Forgot?
-              </Link>
-            )
-          }
+          placeholder={soft ? "Password" : undefined}
         />
 
         <button
@@ -71,6 +64,7 @@ export default function Login() {
           disabled={loading}
           className="btn btn-primary w-full py-2.5 disabled:cursor-not-allowed disabled:opacity-60"
         >
+          {!soft && <ArrowRightEndOnRectangleIcon className="h-5 w-5" />}
           {loading ? "Signing in..." : "Sign In"}
         </button>
       </form>
@@ -84,22 +78,33 @@ export default function Login() {
             </Link>
           </p>
           <div className="soft-or">or</div>
+          <button type="button" onClick={() => navigate("/face-login")} className="auth-outline-btn mb-6">
+            <FaceSmileIcon className="h-4 w-4" />
+            Face Login
+          </button>
+          <p className="text-center text-sm font-medium text-label">
+            Need an account?{" "}
+            <Link to="/register" className="soft-link">
+              Register
+            </Link>
+          </p>
         </>
       ) : (
-        <div className="my-4 h-px bg-border-ui" />
+        <>
+          <button type="button" onClick={() => navigate("/face-login")} className="auth-outline-btn mt-3">
+            <FaceSmileIcon className="h-5 w-5" />
+            Face Login
+          </button>
+          <nav className="auth-links mt-6">
+            <Link to="/register" className="auth-link-primary">
+              Create account
+            </Link>
+            <Link to="/forgot-password" className="auth-link-muted">
+              Forgot password?
+            </Link>
+          </nav>
+        </>
       )}
-
-      <button type="button" onClick={() => navigate("/face-login")} className={`auth-outline-btn ${soft ? "mb-6" : "mb-3.5"}`}>
-        <FaceSmileIcon className="h-4 w-4" />
-        Face Login
-      </button>
-
-      <p className={`text-center font-medium ${soft ? "text-sm text-label" : "text-[10px] text-muted"}`}>
-        Need an account?{" "}
-        <Link to="/register" className={soft ? "soft-link" : "font-bold text-primary hover:underline"}>
-          Register
-        </Link>
-      </p>
     </AuthLayout>
   );
 }
