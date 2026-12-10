@@ -13,6 +13,7 @@ import {
 } from "@heroicons/react/24/outline";
 import api, { getApiError, getStoredUser } from "../services/api";
 import UserAvatar from "../components/UserAvatar";
+import { startBackgroundTicker } from "../utils/backgroundTicker";
 
 const CallContext = createContext(null);
 
@@ -23,25 +24,47 @@ const FALLBACK_ICE_SERVERS = [
 // TURN credentials come from the backend (GET /calls/ice-servers) so they can be rotated
 // without a frontend release. Cached until shortly before they expire.
 let iceServerCache = { servers: null, expiresAt: 0 };
+let iceServerRequest = null;
+
+async function fetchIceServers() {
+  // Without the relay, calls between phones on different mobile or office networks often
+  // fail to connect, so try twice (slow networks) before going ahead with STUN only.
+  for (const timeout of [6000, 10000]) {
+    try {
+      const res = await api.get("/calls/ice-servers", { timeout, params: { _ts: Date.now() } });
+      const servers = Array.isArray(res.data?.iceServers) && res.data.iceServers.length
+        ? res.data.iceServers
+        : FALLBACK_ICE_SERVERS;
+      const ttlMs = Math.max(60, (res.data?.ttlSeconds || 3600) - 600) * 1000;
+      iceServerCache = { servers, expiresAt: Date.now() + ttlMs };
+      if (!res.data?.turnConfigured) {
+        console.warn("Calls: no TURN relay configured; calls across strict NAT/firewalls may fail.");
+      }
+      return servers;
+    } catch (err) {
+      if (err?.response?.status === 401) break;
+    }
+  }
+  console.warn("Calls: could not load the call relay settings; this call may not connect on some networks.");
+  return FALLBACK_ICE_SERVERS;
+}
 
 export async function getIceServers() {
   if (iceServerCache.servers && Date.now() < iceServerCache.expiresAt) {
     return iceServerCache.servers;
   }
-  try {
-    const res = await api.get("/calls/ice-servers", { timeout: 4000 });
-    const servers = Array.isArray(res.data?.iceServers) && res.data.iceServers.length
-      ? res.data.iceServers
-      : FALLBACK_ICE_SERVERS;
-    const ttlMs = Math.max(60, (res.data?.ttlSeconds || 3600) - 600) * 1000;
-    iceServerCache = { servers, expiresAt: Date.now() + ttlMs };
-    if (!res.data?.turnConfigured) {
-      console.warn("Calls: no TURN relay configured; calls across strict NAT/firewalls may fail.");
-    }
-    return servers;
-  } catch {
-    return FALLBACK_ICE_SERVERS;
+  // Share one request between callers (for example a call starting while the warm-up runs).
+  if (!iceServerRequest) {
+    iceServerRequest = fetchIceServers().finally(() => {
+      iceServerRequest = null;
+    });
   }
+  return iceServerRequest;
+}
+
+// Load relay settings ahead of time so a call never waits on them or starts without them.
+export function warmIceServers() {
+  if (localStorage.getItem("token")) getIceServers().catch(() => {});
 }
 
 export const AUDIO_CONSTRAINTS = {
@@ -326,7 +349,9 @@ function CallErrorBanner({ message, onDismiss }) {
     <div className="call-toast fixed bottom-4 left-1/2 z-[110] w-[min(92vw,28rem)] -translate-x-1/2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 shadow-xl">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-bold text-rose-900">Call failed</p>
+          <p className="text-sm font-bold text-rose-900">
+            {/^(No answer|Call declined)/.test(message) ? "Call not answered" : "Call failed"}
+          </p>
           <p className="mt-1 text-sm text-rose-800">{message}</p>
         </div>
         <button type="button" onClick={onDismiss} className="rounded-md px-2 py-1 text-sm font-bold text-rose-700 hover:bg-rose-100">
@@ -731,6 +756,11 @@ export function CallProvider({ children }) {
           }
 
           if (["rejected", "ended", "missed"].includes(call.status)) {
+            if (role === "caller" && call.status === "missed") {
+              setCallError("No answer. They may be away from the app; try again or send a message.");
+            } else if (role === "caller" && call.status === "rejected") {
+              setCallError("Call declined.");
+            }
             setCallPhase("ended");
             stopPolling();
           }
@@ -952,14 +982,12 @@ export function CallProvider({ children }) {
       }
     };
 
-    pollIncoming();
-    incomingTimerRef.current = window.setInterval(pollIncoming, 1000);
+    warmIceServers();
+    // Keeps checking at full speed while the tab or app is in the background.
+    const stopTicker = startBackgroundTicker(pollIncoming, 1000);
 
     return () => {
-      if (incomingTimerRef.current) {
-        window.clearInterval(incomingTimerRef.current);
-        incomingTimerRef.current = null;
-      }
+      stopTicker();
     };
   }, [callPhase]);
 

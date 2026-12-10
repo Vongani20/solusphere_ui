@@ -13,6 +13,7 @@ import api, { getApiError, getStoredUser } from "../services/api";
 import UserAvatar from "../components/UserAvatar";
 import GroupCallPicker from "../components/GroupCallPicker";
 import { AUDIO_CONSTRAINTS, getIceServers, useCall } from "./CallContext";
+import { startBackgroundTicker } from "../utils/backgroundTicker";
 
 const GroupCallContext = createContext(null);
 
@@ -666,11 +667,11 @@ export function GroupCallProvider({ children }) {
         // ignore transient errors
       }
     };
-    poll();
-    const timer = window.setInterval(poll, INCOMING_POLL_MS);
+    // Keeps checking at full speed while the tab or app is in the background.
+    const stopTicker = startBackgroundTicker(poll, INCOMING_POLL_MS);
     return () => {
       stopped = true;
-      window.clearInterval(timer);
+      stopTicker();
     };
   }, [phase]);
 
