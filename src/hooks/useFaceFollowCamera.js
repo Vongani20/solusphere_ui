@@ -26,6 +26,7 @@ export default function useFaceFollowCamera(videoRef, enabled = true) {
   const [tracking, setTracking] = useState({
     supported: false,
     active: false,
+    faceVisible: false,
     message: "Initializing camera tracking...",
   });
 
@@ -50,6 +51,7 @@ export default function useFaceFollowCamera(videoRef, enabled = true) {
         setTracking({
           supported: false,
           active: false,
+          faceVisible: false,
           message: "Move your face slowly and keep it inside the ring.",
         });
         return;
@@ -122,12 +124,14 @@ export default function useFaceFollowCamera(videoRef, enabled = true) {
             setTracking((current) => ({
               ...current,
               active: true,
+              faceVisible: true,
               message: "Face tracking active — move naturally and stay in the ring.",
             }));
           } else {
             prevCenterRef.current = null;
             setTracking((current) => ({
               ...current,
+              faceVisible: false,
               message: "Center your face inside the ring.",
             }));
           }
