@@ -17,6 +17,14 @@ import { startBackgroundTicker } from "../utils/backgroundTicker";
 
 const CallContext = createContext(null);
 
+// Shown in the call window while the connection is being re-established.
+const RECONNECTING_MESSAGE = "Reconnecting… the connection dropped for a moment.";
+// Wait this long after a drop before renegotiating (short blips recover by themselves),
+// retry this often, and give up after this long without a connection.
+const RECONNECT_DELAY_MS = 3000;
+const RECONNECT_RETRY_MS = 8000;
+const RECONNECT_GIVE_UP_MS = 30000;
+
 const FALLBACK_ICE_SERVERS = [
   { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] },
 ];
@@ -352,7 +360,7 @@ function useIncomingCallAlerts(callPhase, callSession) {
 }
 
 function CallErrorBanner({ message, onDismiss }) {
-  if (!message) return null;
+  if (!message || message === RECONNECTING_MESSAGE) return null;
   return (
     <div className="call-toast fixed bottom-4 left-1/2 z-[110] w-[min(92vw,28rem)] -translate-x-1/2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 shadow-xl">
       <div className="flex items-start justify-between gap-3">
@@ -547,6 +555,11 @@ export function CallProvider({ children }) {
   const pollTimerRef = useRef(null);
   const incomingTimerRef = useRef(null);
   const remoteDescriptionSetRef = useRef(false);
+  const roleRef = useRef(""); // "caller" | "callee"
+  const signalSinceRef = useRef(0);
+  const seenSignalIdsRef = useRef(new Set());
+  const reconnectRef = useRef({ timer: null, startedAt: 0 });
+  const restartIceRef = useRef(async () => {});
   const pendingRemoteCandidatesRef = useRef([]);
   const pendingLocalCandidatesRef = useRef([]);
   const localStreamRef = useRef(null);
@@ -580,6 +593,11 @@ export function CallProvider({ children }) {
     callIdRef.current = "";
     candidateSinceRef.current = 0;
     seenCandidateIdsRef.current = new Set();
+    roleRef.current = "";
+    signalSinceRef.current = 0;
+    seenSignalIdsRef.current = new Set();
+    window.clearTimeout(reconnectRef.current.timer);
+    reconnectRef.current = { timer: null, startedAt: 0 };
     remoteDescriptionSetRef.current = false;
     pendingRemoteCandidatesRef.current = [];
     pendingLocalCandidatesRef.current = [];
@@ -642,6 +660,67 @@ export function CallProvider({ children }) {
     }
   }, [postIceCandidate]);
 
+  const postCallSignal = useCallback((callId, kind, payload) => {
+    return api.post(`/chats/calls/${callId}/signals`, { kind, payload: JSON.stringify(payload) }, { timeout: 8000 });
+  }, []);
+
+  const clearReconnect = useCallback(() => {
+    window.clearTimeout(reconnectRef.current.timer);
+    reconnectRef.current = { timer: null, startedAt: 0 };
+  }, []);
+
+  // ICE restart: the caller makes a fresh offer with new connection details (and fresh
+  // relay credentials, including the port-443 relay); the callee asks the caller to do so.
+  const restartIce = useCallback(async () => {
+    const pc = pcRef.current;
+    const callId = callIdRef.current;
+    if (!pc || !callId || pc.signalingState === "closed") return;
+    const state = reconnectRef.current;
+    window.clearTimeout(state.timer);
+    if (!state.startedAt) state.startedAt = Date.now();
+
+    if (Date.now() - state.startedAt > RECONNECT_GIVE_UP_MS) {
+      clearReconnect();
+      setCallError("The call dropped because the connection was lost. Try calling again.");
+      setCallPhase("ended");
+      stopPolling();
+      api.post(`/chats/calls/${callId}/end`, null, { timeout: 8000 }).catch(() => {});
+      return;
+    }
+    setCallError(RECONNECTING_MESSAGE);
+
+    try {
+      if (roleRef.current === "caller") {
+        try {
+          const iceServers = await getIceServers();
+          pc.setConfiguration({ ...pc.getConfiguration(), iceServers });
+        } catch {
+          // keep the current relay settings
+        }
+        if (pc.signalingState === "have-local-offer") {
+          await pc.setLocalDescription({ type: "rollback" }); // the last offer went unanswered
+        }
+        if (pc.signalingState === "stable") {
+          const offer = await pc.createOffer({ iceRestart: true });
+          await pc.setLocalDescription(offer);
+          await postCallSignal(callId, "offer", { type: offer.type, sdp: pc.localDescription?.sdp || offer.sdp });
+        }
+      } else {
+        await postCallSignal(callId, "restart", { state: pc.iceConnectionState });
+      }
+    } catch {
+      // try again on the next round
+    }
+
+    state.timer = window.setTimeout(() => {
+      const current = pcRef.current;
+      if (current && !["connected", "completed"].includes(current.iceConnectionState)) {
+        restartIceRef.current();
+      }
+    }, RECONNECT_RETRY_MS);
+  }, [clearReconnect, postCallSignal, stopPolling]);
+  restartIceRef.current = restartIce;
+
   const attachPeerHandlers = useCallback(
     (pc) => {
       pc.onicecandidate = (event) => {
@@ -662,28 +741,35 @@ export function CallProvider({ children }) {
       pc.oniceconnectionstatechange = () => {
         const state = pc.iceConnectionState;
         if (state === "connected" || state === "completed") {
+          clearReconnect();
           setCallPhase("active");
           setCallError("");
         } else if (state === "disconnected") {
-          setCallError("Connection unstable — trying to reconnect…");
+          // Often recovers by itself within a second or two; renegotiate if it does not.
+          setCallError(RECONNECTING_MESSAGE);
+          if (!reconnectRef.current.timer) {
+            reconnectRef.current.timer = window.setTimeout(() => {
+              const current = pcRef.current;
+              if (current && !["connected", "completed"].includes(current.iceConnectionState)) {
+                restartIceRef.current();
+              }
+            }, RECONNECT_DELAY_MS);
+          }
         } else if (state === "failed" && remoteDescriptionSetRef.current) {
-          setCallError("Could not connect the call audio. One of you may be on a network that blocks calls; try another network.");
-          setCallPhase("ended");
-          stopPolling();
-          const failedCallId = callIdRef.current;
-          if (failedCallId) api.post(`/chats/calls/${failedCallId}/end`, null, { timeout: 8000 }).catch(() => {});
+          restartIceRef.current();
         }
       };
 
       pc.onconnectionstatechange = () => {
         const state = pc.connectionState;
         if (state === "connected") {
+          clearReconnect();
           setCallPhase("active");
           setCallError("");
         }
       };
     },
-    [postIceCandidate, stopPolling]
+    [clearReconnect, postIceCandidate]
   );
 
   const flushPendingRemoteCandidates = useCallback(async () => {
@@ -748,6 +834,46 @@ export function CallProvider({ children }) {
     }
   }, []);
 
+  const ingestSignals = useCallback(async () => {
+    const pc = pcRef.current;
+    const callId = callIdRef.current;
+    if (!pc || !callId) return;
+    const res = await api.get(`/chats/calls/${callId}/signals`, {
+      params: { since_id: signalSinceRef.current, _ts: Date.now() },
+      headers: { "Cache-Control": "no-cache" },
+      timeout: 8000,
+    });
+    if (pcRef.current !== pc) return;
+    for (const item of res.data.signals || []) {
+      if (seenSignalIdsRef.current.has(item.id)) continue;
+      seenSignalIdsRef.current.add(item.id);
+      signalSinceRef.current = Math.max(signalSinceRef.current, item.id);
+      let payload;
+      try {
+        payload = JSON.parse(item.payload);
+      } catch {
+        continue;
+      }
+      try {
+        if (item.kind === "offer" && roleRef.current === "callee") {
+          if (pc.signalingState !== "stable") continue;
+          await pc.setRemoteDescription({ type: "offer", sdp: prepareSdpForSignaling(payload.sdp) });
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          await postCallSignal(callId, "answer", { type: answer.type, sdp: pc.localDescription?.sdp || answer.sdp });
+        } else if (item.kind === "answer" && roleRef.current === "caller") {
+          if (pc.signalingState !== "have-local-offer") continue;
+          await pc.setRemoteDescription({ type: "answer", sdp: prepareSdpForSignaling(payload.sdp) });
+        } else if (item.kind === "restart" && roleRef.current === "caller") {
+          // The other side lost the connection (it can break one way only): renegotiate.
+          restartIceRef.current();
+        }
+      } catch {
+        // a stale message; the reconnect timer tries again
+      }
+    }
+  }, [postCallSignal]);
+
   const startPolling = useCallback(
     (callId, role) => {
       stopPolling();
@@ -755,6 +881,18 @@ export function CallProvider({ children }) {
       const poll = async () => {
         try {
           await ingestCandidates();
+          if (remoteDescriptionSetRef.current) await ingestSignals();
+          const livePc = pcRef.current;
+          if (
+            reconnectRef.current.startedAt &&
+            livePc &&
+            ["connected", "completed"].includes(livePc.iceConnectionState) &&
+            livePc.signalingState === "stable"
+          ) {
+            // Reconnected without a state change event (the old path came back): clear the notice.
+            clearReconnect();
+            setCallError((current) => (current === RECONNECTING_MESSAGE ? "" : current));
+          }
           const res = await api.get(`/chats/calls/${callId}`, {
             params: { _ts: Date.now() },
             headers: { "Cache-Control": "no-cache" },
@@ -785,6 +923,9 @@ export function CallProvider({ children }) {
               setCallError("No answer. They may be away from the app; try again or send a message.");
             } else if (role === "caller" && call.status === "rejected") {
               setCallError("Call declined.");
+            } else {
+              // The other person hung up (or gave up reconnecting): drop any stale status.
+              setCallError((current) => (current === RECONNECTING_MESSAGE ? "" : current));
             }
             setCallPhase("ended");
             stopPolling();
@@ -797,7 +938,7 @@ export function CallProvider({ children }) {
       // The ticker never runs two polls at once and keeps going in background tabs.
       pollTimerRef.current = startBackgroundTicker(poll, 500);
     },
-    [ingestCandidates, setRemoteDescription, stopPolling]
+    [clearReconnect, ingestCandidates, ingestSignals, setRemoteDescription, stopPolling]
   );
 
   const startCall = useCallback(
@@ -834,6 +975,7 @@ export function CallProvider({ children }) {
 
         setCallSession(call);
         setCallPhase("outgoing");
+        roleRef.current = "caller";
         startPolling(call.id, "caller");
       } catch (err) {
         cleanupMedia();
@@ -915,6 +1057,7 @@ export function CallProvider({ children }) {
 
       setCallSession(res.data.call);
       setCallPhase((phase) => (phase === "active" ? phase : "connecting"));
+      roleRef.current = "callee";
       startPolling(callId, "callee");
     } catch (err) {
       cleanupMedia();
