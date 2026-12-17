@@ -127,6 +127,9 @@ export function GroupCallProvider({ children }) {
 
   const callIdRef = useRef("");
   const cursorRef = useRef(0);
+  // The server repeats the last few seconds of signals so none are skipped; handle each once.
+  const seenSignalIdsRef = useRef(new Set());
+  const cursorFloorRef = useRef(0);
   const peersRef = useRef(new Map()); // userId -> { pc, key, pending: [], remoteSet }
   const localStreamRef = useRef(null);
   const sharingRef = useRef(false);
@@ -145,7 +148,7 @@ export function GroupCallProvider({ children }) {
       to_user_id: toUserId,
       kind,
       payload: JSON.stringify(payload),
-    });
+    }, { timeout: 8000 });
   }, []);
 
   const closePeer = useCallback((userId) => {
@@ -300,6 +303,8 @@ export function GroupCallProvider({ children }) {
     setPeerStates({});
     callIdRef.current = "";
     cursorRef.current = 0;
+    cursorFloorRef.current = 0;
+    seenSignalIdsRef.current = new Set();
     setMuted(false);
     setCameraOff(false);
     setSharingScreen(false);
@@ -321,6 +326,8 @@ export function GroupCallProvider({ children }) {
       const res = await api.get(`/group-calls/${callId}/sync`, {
         params: { since_id: cursorRef.current, _ts: Date.now() },
         headers: { "Cache-Control": "no-cache" },
+        // A stalled request must not hold up the heartbeat until the server drops us.
+        timeout: 8000,
       });
       if (callIdRef.current !== callId) return;
       const nextCall = res.data.call;
@@ -334,6 +341,8 @@ export function GroupCallProvider({ children }) {
       await reconcilePeers(nextCall);
       const participantsById = new Map((nextCall.participants || []).map((p) => [p.user_id, p]));
       for (const signal of res.data.signals || []) {
+        if (signal.id <= cursorFloorRef.current || seenSignalIdsRef.current.has(signal.id)) continue;
+        seenSignalIdsRef.current.add(signal.id);
         cursorRef.current = Math.max(cursorRef.current, signal.id);
         try {
           await handleSignal(signal, participantsById);
@@ -358,13 +367,21 @@ export function GroupCallProvider({ children }) {
 
   const prepareMedia = useCallback(async (callType) => {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser does not support calls.");
-    const [stream, iceServers] = await Promise.all([
-      navigator.mediaDevices.getUserMedia({
-        audio: AUDIO_CONSTRAINTS,
-        video: callType === "video" ? cameraConstraints : false,
-      }),
-      getIceServers(),
-    ]);
+    const openMicAndCamera = async () => {
+      if (callType !== "video") {
+        return navigator.mediaDevices.getUserMedia({ audio: AUDIO_CONSTRAINTS, video: false });
+      }
+      try {
+        return await navigator.mediaDevices.getUserMedia({ audio: AUDIO_CONSTRAINTS, video: cameraConstraints });
+      } catch (err) {
+        // No camera, or another app holds it: join with voice only.
+        if (["NotFoundError", "NotReadableError", "OverconstrainedError", "AbortError"].includes(err?.name)) {
+          return navigator.mediaDevices.getUserMedia({ audio: AUDIO_CONSTRAINTS, video: false });
+        }
+        throw err;
+      }
+    };
+    const [stream, iceServers] = await Promise.all([openMicAndCamera(), getIceServers()]);
     if (callType === "screen" && navigator.mediaDevices.getDisplayMedia) {
       try {
         const display = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
@@ -394,6 +411,8 @@ export function GroupCallProvider({ children }) {
     (nextCall, cursor) => {
       callIdRef.current = nextCall.id;
       cursorRef.current = cursor || 0;
+      cursorFloorRef.current = cursor || 0;
+      seenSignalIdsRef.current = new Set();
       setCall(nextCall);
       setPhase("active");
       sync();

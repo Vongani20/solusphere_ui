@@ -24,6 +24,8 @@ const FALLBACK_ICE_SERVERS = [
 // TURN credentials come from the backend (GET /calls/ice-servers) so they can be rotated
 // without a frontend release. Cached until shortly before they expire.
 let iceServerCache = { servers: null, expiresAt: 0 };
+// Last settings that loaded, kept until their credentials really expire.
+let lastGoodIceServers = { servers: null, validUntil: 0 };
 let iceServerRequest = null;
 
 async function fetchIceServers() {
@@ -37,6 +39,9 @@ async function fetchIceServers() {
         : FALLBACK_ICE_SERVERS;
       const ttlMs = Math.max(60, (res.data?.ttlSeconds || 3600) - 600) * 1000;
       iceServerCache = { servers, expiresAt: Date.now() + ttlMs };
+      if (res.data?.turnConfigured) {
+        lastGoodIceServers = { servers, validUntil: Date.now() + (res.data?.ttlSeconds || 3600) * 1000 - 60000 };
+      }
       if (!res.data?.turnConfigured) {
         console.warn("Calls: no TURN relay configured; calls across strict NAT/firewalls may fail.");
       }
@@ -44,6 +49,9 @@ async function fetchIceServers() {
     } catch (err) {
       if (err?.response?.status === 401) break;
     }
+  }
+  if (lastGoodIceServers.servers && Date.now() < lastGoodIceServers.validUntil) {
+    return lastGoodIceServers.servers;
   }
   console.warn("Calls: could not load the call relay settings; this call may not connect on some networks.");
   return FALLBACK_ICE_SERVERS;
@@ -535,6 +543,7 @@ export function CallProvider({ children }) {
   const pcRef = useRef(null);
   const callIdRef = useRef("");
   const candidateSinceRef = useRef(0);
+  const seenCandidateIdsRef = useRef(new Set());
   const pollTimerRef = useRef(null);
   const incomingTimerRef = useRef(null);
   const remoteDescriptionSetRef = useRef(false);
@@ -552,7 +561,7 @@ export function CallProvider({ children }) {
 
   const stopPolling = useCallback(() => {
     if (pollTimerRef.current) {
-      window.clearInterval(pollTimerRef.current);
+      pollTimerRef.current();
       pollTimerRef.current = null;
     }
   }, []);
@@ -570,6 +579,7 @@ export function CallProvider({ children }) {
     pcRef.current = null;
     callIdRef.current = "";
     candidateSinceRef.current = 0;
+    seenCandidateIdsRef.current = new Set();
     remoteDescriptionSetRef.current = false;
     pendingRemoteCandidatesRef.current = [];
     pendingLocalCandidatesRef.current = [];
@@ -593,11 +603,18 @@ export function CallProvider({ children }) {
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new Error("This browser does not support camera or microphone access.");
     }
-    const constraints =
-      type === "video"
-        ? { audio: AUDIO_CONSTRAINTS, video: { facingMode: "user" } }
-        : { audio: AUDIO_CONSTRAINTS, video: false };
-    return navigator.mediaDevices.getUserMedia(constraints);
+    if (type !== "video") {
+      return navigator.mediaDevices.getUserMedia({ audio: AUDIO_CONSTRAINTS, video: false });
+    }
+    try {
+      return await navigator.mediaDevices.getUserMedia({ audio: AUDIO_CONSTRAINTS, video: { facingMode: "user" } });
+    } catch (err) {
+      // No camera, or another app (Teams, Zoom) holds it: carry on with voice only.
+      if (["NotFoundError", "NotReadableError", "OverconstrainedError", "AbortError"].includes(err?.name)) {
+        return navigator.mediaDevices.getUserMedia({ audio: AUDIO_CONSTRAINTS, video: false });
+      }
+      throw err;
+    }
   }, []);
 
   const postIceCandidate = useCallback(async (callId, candidate) => {
@@ -653,6 +670,8 @@ export function CallProvider({ children }) {
           setCallError("Could not connect the call audio. One of you may be on a network that blocks calls; try another network.");
           setCallPhase("ended");
           stopPolling();
+          const failedCallId = callIdRef.current;
+          if (failedCallId) api.post(`/chats/calls/${failedCallId}/end`, null, { timeout: 8000 }).catch(() => {});
         }
       };
 
@@ -701,9 +720,13 @@ export function CallProvider({ children }) {
     const res = await api.get(`/chats/calls/${callIdRef.current}/candidates`, {
       params: { since_id: candidateSinceRef.current, _ts: Date.now() },
       headers: { "Cache-Control": "no-cache" },
+      timeout: 8000,
     });
+    if (pcRef.current !== pc) return;
 
     for (const item of res.data.candidates || []) {
+      if (seenCandidateIdsRef.current.has(item.id)) continue;
+      seenCandidateIdsRef.current.add(item.id);
       candidateSinceRef.current = Math.max(candidateSinceRef.current, item.id);
       if (!item.candidate) continue;
 
@@ -717,7 +740,7 @@ export function CallProvider({ children }) {
         try {
           await pc.addIceCandidate(ice);
         } catch {
-          pendingRemoteCandidatesRef.current.push(ice);
+          // A candidate the connection rejects will not work later either.
         }
       } else {
         pendingRemoteCandidatesRef.current.push(ice);
@@ -735,7 +758,9 @@ export function CallProvider({ children }) {
           const res = await api.get(`/chats/calls/${callId}`, {
             params: { _ts: Date.now() },
             headers: { "Cache-Control": "no-cache" },
+            timeout: 8000,
           });
+          if (callIdRef.current !== callId) return;
           const call = res.data.call;
           setCallSession(call);
 
@@ -769,8 +794,8 @@ export function CallProvider({ children }) {
         }
       };
 
-      poll();
-      pollTimerRef.current = window.setInterval(poll, 500);
+      // The ticker never runs two polls at once and keeps going in background tabs.
+      pollTimerRef.current = startBackgroundTicker(poll, 500);
     },
     [ingestCandidates, setRemoteDescription, stopPolling]
   );
@@ -828,6 +853,12 @@ export function CallProvider({ children }) {
     const callId = callSession.id;
     setBusy(true);
     setCallError("");
+    let wasRinging = false;
+    // Microphone prompts and relay setup take time; keep the call from expiring meanwhile,
+    // however long the phone takes, until the answer is sent.
+    const markAnswering = () => api.post(`/chats/calls/${callId}/answering`, null, { timeout: 8000 }).catch(() => {});
+    markAnswering();
+    const answeringTimer = window.setInterval(markAnswering, 10000);
 
     try {
       const freshRes = await api.get(`/chats/calls/${callId}`, {
@@ -845,6 +876,7 @@ export function CallProvider({ children }) {
         );
       }
 
+      wasRinging = true;
       const offerSdp = freshCall.offer_sdp;
       if (!offerSdp) {
         throw new Error("Call offer was missing. Ask the caller to try again.");
@@ -874,6 +906,7 @@ export function CallProvider({ children }) {
       await pc.setLocalDescription(answer);
       const answerSdp = prepareSdpForSignaling(pc.localDescription?.sdp || answer.sdp);
 
+      window.clearInterval(answeringTimer);
       const res = await api.post(`/chats/calls/${callId}/accept`, {
         answer: { type: answer.type, sdp: answerSdp },
       });
@@ -885,10 +918,15 @@ export function CallProvider({ children }) {
       startPolling(callId, "callee");
     } catch (err) {
       cleanupMedia();
+      if (wasRinging) {
+        // Without this the same ringing call pops up again and fails again until it expires.
+        api.post(`/chats/calls/${callId}/reject`, null, { timeout: 8000 }).catch(() => {});
+      }
       setCallError(formatCallError(err, "Failed to accept call."));
       setCallPhase("idle");
       setCallSession(null);
     } finally {
+      window.clearInterval(answeringTimer);
       setBusy(false);
     }
   }, [
